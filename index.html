@@ -220,6 +220,8 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
 .intro>div{max-width:560px;margin:0 auto}
 .intro ol{padding-left:22px;font-size:18px}.intro li{margin:10px 0}
 .splash{display:flex;align-items:center;text-align:center}.splash[hidden]{display:none}
+.sptip{position:fixed;left:20px;right:20px;bottom:max(24px,env(safe-area-inset-bottom));margin:0 auto;max-width:520px;color:var(--sub);font-size:16px;font-weight:600}
+.sptip b{display:block;color:var(--ink);font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
 .spin{display:flex;gap:12px;justify-content:center;margin:24px 0 8px}
 .spin i{width:22px;height:22px;border-radius:50%;background:var(--stop);animation:spin 1.8s infinite}
 .spin i:nth-child(2){background:var(--amb);animation-delay:.6s}.spin i:nth-child(3){background:var(--go);animation-delay:1.2s}
@@ -453,6 +455,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
     <h1>Loading traffic lights</h1>
     <p class="lead" id="splash-t">Finding the lights around you…</p>
     <button id="splash-x" class="ghost">Cancel</button>
+    <p class="sptip" id="splash-tip"></p>
   </div>
 </div>
 <p class="toast" id="toast" role="status" hidden></p>
@@ -475,7 +478,7 @@ const rid = p => p + Math.random().toString(36).slice(2, 9);
 const KEY = 'greenwave.v1';
 const usLike = /^(en-(US|GB|LR)|my)/i.test(navigator.language || 'en-US');
 function defaults() {
-  return { lights: [], obs: {}, set: { units: usLike ? 'mph' : 'kmh', lim: autoLim(usLike ? 'mph' : 'kmh'), minPct: 65, minAbs: 0, alt: false, voice: true, auto: true, awake: true, push: false, pass: false, ck: false, share: false, together: false, sidestreets: false, tsense: true, ttKey: '', rtor: /^en-(US|CA)/i.test(navigator.language || 'en-US'), theme: 'auto', intro: false, reach: 32187 } };
+  return { lights: [], obs: {}, set: { units: usLike ? 'mph' : 'kmh', lim: autoLim(usLike ? 'mph' : 'kmh'), minPct: 90, minAbs: usLike ? 25 / 2.23694 : 40 / 3.6, alt: false, voice: true, auto: true, awake: true, push: false, pass: false, ck: false, share: false, together: false, sidestreets: false, tsense: true, ttKey: '', rtor: /^en-(US|CA)/i.test(navigator.language || 'en-US'), theme: 'auto', intro: false, reach: 32187 } };
 }
 // Used only for the tips where the map has no speed limit (no sign is shown then): 30 mph or 50 km/h.
 function autoLim(units) { return units === 'mph' ? 30 * 0.44704 : 50 / 3.6; }
@@ -2160,11 +2163,31 @@ document.querySelector('nav').onclick = e => { const b = e.target.closest('butto
 // First drive: a short "before you go" list. After that, straight in.
 // No lights yet? Load the ones around you first, then start.
 let splashStop = false;
+// Random tips at the bottom of the loading screen.
+const TIPS = [
+  'Use of this app could make drivers behind you very angry. Don’t get got!',
+  'Enable Aggressive mode in settings to beat yellows instead of submitting to them!',
+  'Recommended speed too slow? In settings, you can enable an option that shows a faster speed.',
+  'Stuck waiting at a light anyway? Tap it on the Map, hit “Watch this light”, and teach it in 2 or 3 rounds.',
+  'Got a passenger? Turn on passenger buttons in settings and put them to work tapping greens, yellows and reds.',
+  'Map got the speed limit wrong? Tap the light on the Map and fix it. Your number always wins.',
+  'Hate red lights? Turn on side streets in settings and Navigate will dodge them when it’s quicker.',
+  'Right on red legal where you drive? Turn it on in settings and it’ll tell you when turning beats waiting.',
+  'Teach one light and its neighbors on the same street catch on faster.',
+  'A free TomTom key in settings lets the app spot traffic jams before you’re in them.',
+  'Tips are spoken out loud. Turn the volume up and keep your eyes on the road.',
+  'The real light is the boss. Go on green, even when the app swears it should be green already.',
+  'Add GreenWave to your home screen so your phone never forgets your lights.',
+  'Switching phones? Save a backup file in settings first, or your lights stay behind.',
+  'Want a bigger net? Find lights can reach 15, 20 or 30 miles. Pick in settings.'
+];
+let tipT = 0;
+function showTip() { const t = el('splash-tip'), cur = t.dataset.i; let i; do i = Math.floor(Math.random() * TIPS.length); while (TIPS.length > 1 && String(i) === cur); t.dataset.i = i; t.innerHTML = `<b>Tip</b>${esc(TIPS[i])}`; }
 async function beginDrive() {
   const bs = el('b-start');
   if (!S.lights.length && !live.finding) {
     // Stay on the loading screen until lights are in: retry every 15 s (no signal, no location yet).
-    bs.disabled = true; el('splash').hidden = false; splashStop = false;
+    bs.disabled = true; el('splash').hidden = false; splashStop = false; showTip(); clearInterval(tipT); tipT = setInterval(showTip, 9000);
     try {
       for (let n = 1; !S.lights.length && !splashStop; n++) {
         el('splash-t').textContent = n === 1 ? `Finding the lights within ${reachTxt(reachM())} of you. This can take a minute.` : `Trying again (try ${n})…`;
@@ -2174,7 +2197,7 @@ async function beginDrive() {
           : r === 'none' ? `No traffic lights found within ${reachTxt(reachM())} yet.` : 'Can’t reach OpenStreetMap. Check your signal.';
         for (let k = 15; k > 0 && !splashStop; k--) { el('splash-t').textContent = `${why} Trying again in ${k} s…`; await new Promise(z => setTimeout(z, 1000)); }
       }
-    } finally { bs.disabled = false; el('splash').hidden = true; }
+    } finally { bs.disabled = false; el('splash').hidden = true; clearInterval(tipT); }
     if (splashStop) return;
   }
   startDrive();
