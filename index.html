@@ -48,7 +48,7 @@ input[type=range]{accent-color:var(--go);width:160px;min-height:44px}
 .views{position:relative;min-height:0}
 .view{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto;padding-top:env(safe-area-inset-top)}
 .view.on{display:flex}
-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
+nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
 nav button{background:none;border-radius:0;color:var(--sub);font-size:15px;min-height:54px}
 nav button[aria-current=true]{color:var(--ink);box-shadow:inset 0 3px 0 var(--ink)}
 /* drive */
@@ -381,7 +381,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
     <ol class="how">
       <li>Tap Free drive or Navigate and it loads every traffic light near you from OpenStreetMap, and keeps loading more as you go. Or tap “Find lights” on the Map tab.</li>
       <li>Drive as normal. When you wait at a light and pull away, the app notes when it went green. When you sail through, it notes that too.</li>
-      <li>Faster: on the Watch tab, tap each time a light changes for 2 or 3 rounds. Then it knows that light right away.</li>
+      <li>Faster: on the Map, tap a light, then “Watch this light”, and tap each time a light changes for 2 or 3 rounds. Then it knows that light right away.</li>
       <li>Once it knows a light, the Drive screen shows a speed that gets you there on green. It aims for the limit when that works, and never goes over it. It reads limits from the map when it can.</li>
       <li>Lights on the same street often share a rhythm. Once it knows one, nearby lights learn faster.</li>
       <li>It checks itself. If a light starts getting it wrong, it stops giving tips there and relearns.</li>
@@ -400,7 +400,6 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
 <nav aria-label="Main">
   <button data-v="drive" aria-current="true">Drive</button>
   <button data-v="map">Map</button>
-  <button data-v="watch">Watch</button>
   <button data-v="set">Settings</button>
 </nav>
 </div>
@@ -1343,7 +1342,7 @@ const TURN = { R: 'Then turn right.', L: 'Then turn left.', U: 'Then turn around
 let toastT = 0;
 function toast(msg) { const t = el('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3500); }
 function modelText(m) {
-  if (!m || m.conf === 'none') return m && m.man ? 'Needs one tap of when it turns green (Watch tab).' : 'No sightings yet.';
+  if (!m || m.conf === 'none') return m && m.man ? 'Needs one tap of when it turns green (Watch this light).' : 'No sightings yet.';
   if (m.drift) return 'Timing seems to have changed. Relearning.';
   if (m.conf === 'learn') return `Learning · ${m.n} sighting${m.n === 1 ? '' : 's'} · about ${m.need} more`;
   let s = `Repeats every ${m.C} s · green ${Math.round(m.gLen)} s${m.guessG ? ' (guess)' : ''}`;
@@ -1895,7 +1894,7 @@ el('sheet').addEventListener('submit', e => {
   const C = Math.round(+f.C.value), G = Math.round(+f.G.value);
   if (C >= 20 && C <= 240) ap.man = { C, ...(G >= 5 && G < C ? { G } : {}) }; else delete ap.man;
   save(); openSheet(lt.id); drawMarkers();
-  toast(ap.man ? 'Saved. One tap of “Turned green” on the Watch tab sets when it starts.' : 'Cleared. Back to learning by itself.');
+  toast(ap.man ? 'Saved. One tap of “Turned green” in Watch this light sets when it starts.' : 'Cleared. Back to learning by itself.');
 });
 el('sheet').addEventListener('change', e => {
   const lt = S.lights.find(l => l.id === sheetId); if (!lt) return;
