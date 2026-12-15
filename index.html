@@ -367,7 +367,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
     <div class="btnrow"><button id="s-backup" class="ghost sm">Save a backup file</button><label class="filebtn ghost sm">Load a backup<input id="s-restore" type="file" accept="application/json,.json" hidden></label><button id="s-wipe" class="ghost sm">Delete everything</button></div>
     <h2>How it works</h2>
     <ol class="how">
-      <li>Map tab: tap “Find lights in town”. It loads every traffic light near you from OpenStreetMap.</li>
+      <li>Tap Start driving and it loads every traffic light near you from OpenStreetMap, and keeps loading more as you go. Or tap “Find lights” on the Map tab.</li>
       <li>Drive as normal. When you wait at a light and pull away, the app notes when it went green. When you sail through, it notes that too.</li>
       <li>Faster: on the Watch tab, tap each time a light changes for 2 or 3 rounds. Then it knows that light right away.</li>
       <li>Once it knows a light, the Drive screen shows a speed that gets you there on green. It aims for the limit when that works, and never goes over it. It reads limits from the map when it can.</li>
@@ -1407,7 +1407,7 @@ function render() {
   if (!driving) {
     A.dataset.k = 'idle';
     big.textContent = 'Catch the green';
-    sub.textContent = S.lights.length ? `${S.lights.length} light${S.lights.length === 1 ? '' : 's'} saved. Start a drive and get a speed that meets the next light on green.` : 'First load your town’s lights on the Map tab. Or try the demo.';
+    sub.textContent = S.lights.length ? `${S.lights.length} light${S.lights.length === 1 ? '' : 's'} saved. Start a drive and get a speed that meets the next light on green.` : 'Tap Start driving and it loads the lights around you first. Or try the demo.';
     el('d-name').textContent = 'GreenWave'; el('d-dist').textContent = '';
     return;
   }
@@ -1671,7 +1671,7 @@ function drawMarkers() {
       .on('click', () => openSheet(lt.id)).addTo(map._gwLayer);
   }
   const R = S.route;
-  el('m-stat').textContent = adding ? 'Move the map so the red ring sits on the light' : R ? `Route: ${fmtDur(R.dur)} · ${fmtDist(R.len)} · ${R.lights.length} light${R.lights.length === 1 ? '' : 's'} on the way` : S.lights.length ? `${S.lights.length} light${S.lights.length === 1 ? '' : 's'} · ${ready} ready · ${learning} learning` : 'No lights yet. Tap “Find lights in town”.';
+  el('m-stat').textContent = adding ? 'Move the map so the red ring sits on the light' : R ? `Route: ${fmtDur(R.dur)} · ${fmtDist(R.len)} · ${R.lights.length} light${R.lights.length === 1 ? '' : 's'} on the way` : S.lights.length ? `${S.lights.length} light${S.lights.length === 1 ? '' : 's'} · ${ready} ready · ${learning} learning` : 'No lights yet. Tap “Find lights”.';
 }
 function moveMe() {
   if (!map || !pos) return;
@@ -2097,8 +2097,17 @@ function show(v) {
 }
 document.querySelector('nav').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) show(b.dataset.v); };
 // First drive: a short "before you go" list. After that, straight in.
-el('b-start').onclick = () => { if (S.set.ck) startDrive(); else el('ck').hidden = false; };
-el('ck-go').onclick = () => { S.set.ck = true; save(); el('ck').hidden = true; startDrive(); };
+// No lights yet? Load the ones around you first, then start.
+async function beginDrive() {
+  const bs = el('b-start');
+  if (!S.lights.length && !live.finding) {
+    bs.disabled = true; bs.textContent = 'Loading lights…'; toast('Loading traffic lights near you first…');
+    try { await findLights(); } finally { bs.disabled = false; bs.textContent = 'Start driving'; }
+  }
+  startDrive();
+}
+el('b-start').onclick = () => { if (S.set.ck) beginDrive(); else el('ck').hidden = false; };
+el('ck-go').onclick = () => { S.set.ck = true; save(); el('ck').hidden = true; beginDrive(); };
 el('ck-x').onclick = () => { el('ck').hidden = true; };
 // End = press and hold for 1 s, so a bump or a stray tap can't end the drive.
 // (With a keyboard or switch control, Enter ends it at once.)
