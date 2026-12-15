@@ -210,8 +210,9 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
 .tape.on{overflow:hidden}
 .tape.on > .row{opacity:.35;pointer-events:none}
 .tape.on .tp{display:flex;justify-content:center;align-items:center;position:absolute;left:-15%;width:130%;top:calc(50% - 17px);height:34px;z-index:2;pointer-events:none;background:#ffd400;color:#111;border-top:2px solid #111;border-bottom:2px solid #111;font-size:14px;font-weight:900;letter-spacing:.18em;white-space:nowrap;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.3)}
-.tape .tp::before{content:"UNDER CONSTRUCTION \00a0\25C6\00a0 UNDER CONSTRUCTION \00a0\25C6\00a0 UNDER CONSTRUCTION";flex:none}
-.tape .tp1{transform:rotate(-18deg);z-index:3}.tape .tp2{transform:rotate(18deg)}
+.tape .tp::before{content:"UNDER CONSTRUCTION \00a0\25C6\00a0 UNDER CONSTRUCTION \00a0\25C6\00a0 UNDER CONSTRUCTION \00a0\25C6\00a0 UNDER CONSTRUCTION \00a0\25C6\00a0 UNDER CONSTRUCTION \00a0\25C6\00a0 UNDER CONSTRUCTION";flex:none}
+.tape.on .tp{left:calc(50% - var(--len,130%) / 2);width:var(--len,130%)}
+.tape .tp1{transform:rotate(calc(-1 * var(--a,18deg)));z-index:3}.tape .tp2{transform:rotate(var(--a,18deg))}
 .tape.on .cs{display:block;position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .how{padding-left:22px;margin:6px 0}.how li{margin:6px 0}
 /* intro */
@@ -1990,7 +1991,7 @@ function renderSet() {
   el('s-minv').textContent = (u.n === 'mph' ? [25, 35, 45] : [40, 60, 80]).map(x => `${x} ${u.n} street: ${spd(minFor(S, x / u.k))}`).join(' · ');
   for (const b of el('s-yel').children) b.setAttribute('aria-pressed', (b.dataset.v === 'aggr') === !!S.set.push);
   el('s-yelv').textContent = S.set.push ? 'Aggressive: if you can get there before yellow at or under the limit, it says “Make the green”.' : 'Chill: it says “Be ready to stop” and eases you off.';
-  el('s-tape').classList.toggle('on', !SHARE_URL);
+  el('s-tape').classList.toggle('on', !SHARE_URL); fitTape();
   el('s-tsense').checked = S.set.tsense !== false; el('s-pass').checked = !!S.set.pass; el('s-side').checked = !!S.set.sidestreets; el('s-alt').checked = !!S.set.alt;
   el('s-share').checked = shareOn(); el('s-share').disabled = !SHARE_URL;
   el('s-together').checked = shareOn() && !!S.set.together; el('s-together').disabled = !shareOn();
@@ -2036,6 +2037,14 @@ const CARS = {
 };
 const COLORS = ['Black', 'White', 'Gray', 'Silver', 'Red', 'Blue', 'Green', 'Brown', 'Beige', 'Yellow', 'Orange', 'Gold', 'Purple'];
 const opts = (ph, list, v) => `<option value="">${ph}</option>` + list.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('') + `<option${v === 'Other' ? ' selected' : ''}>Other</option>`;
+// The tape's X runs corner to corner over the whole sharing section, however tall it is.
+function fitTape() {
+  const t = el('s-tape'), r = t.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  t.style.setProperty('--a', (Math.atan2(r.height - 40, r.width) * 180 / Math.PI).toFixed(1) + 'deg');
+  t.style.setProperty('--len', Math.round(Math.hypot(r.width, r.height) + 60) + 'px');
+}
+addEventListener('resize', fitTape);
 function renderCar() {
   const c = S.set.car || {}, on = shareOn() && !!S.set.together;
   el('s-car').checked = !!c.on; el('s-car').disabled = !on;
