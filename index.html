@@ -147,9 +147,10 @@ nav button[aria-current=true]{color:var(--ink);box-shadow:inset 0 3px 0 var(--in
 /* map */
 #map,#wmap{position:absolute;inset:0;background:var(--panel)}
 .leaflet-container{font:inherit}
-.mbar{position:absolute;left:12px;right:12px;bottom:12px;z-index:1000;display:flex;flex-wrap:wrap;gap:8px}
+.mbar{position:absolute;left:12px;right:12px;bottom:34px;z-index:1000;display:flex;flex-wrap:wrap;gap:8px}
 .mbar button{background:var(--bg);color:var(--ink);box-shadow:0 2px 12px rgba(0,0,0,.28)}
 .mbar .pri{background:var(--ink);color:var(--bg)}
+#m-me{position:absolute;right:0;bottom:calc(100% + 12px);width:52px;height:52px;min-height:0;padding:0;border-radius:50%;background:#202426;color:#fff}
 .mstat{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:12px;right:12px;z-index:1000;margin:0;display:flex;justify-content:center}
 .mstat span{background:var(--bg);color:var(--ink);font-weight:700;font-size:15px;padding:8px 14px;border-radius:99px;box-shadow:0 2px 12px rgba(0,0,0,.25);text-align:center}
 .cross{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border:3px solid var(--stop);border-radius:50%;z-index:999;pointer-events:none}
@@ -302,7 +303,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
     <button id="m-find">Find lights</button>
     <button id="m-add">Add a light</button>
     <button id="m-addx" hidden>Cancel</button>
-    <button id="m-me">Me</button>
+    <button id="m-me" aria-label="Show where I am" title="Show where I am"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg></button>
   </div>
   <div class="sheet" id="sheet" hidden></div>
   <form class="sheet" id="gop" hidden>
