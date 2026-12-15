@@ -31,6 +31,7 @@ button,.filebtn{font:inherit;font-weight:700;cursor:pointer;border-radius:12px;m
 button:focus-visible,input:focus-visible,.filebtn:focus-within{outline:3px solid var(--amb);outline-offset:2px}
 .big{background:var(--ink);color:var(--bg);font-size:19px;min-height:58px;padding:0 26px}
 .ghost{background:transparent;border:2px solid currentColor}
+.big.ghost{color:inherit}
 .sm{min-height:44px;font-size:15px;padding:0 14px}
 input[type=number],input[type=text],#sh-name{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:6.5em}
 input[type=range]{accent-color:var(--go);width:160px;min-height:44px}
@@ -264,7 +265,8 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
     <div class="atime" id="a-time" hidden><div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rt" cx="50" cy="50" r="44"/><circle class="rf" id="a-rf" cx="50" cy="50" r="44"/></svg><b id="a-tn"></b></div><div class="tl"><span id="a-ts">seconds</span><span id="a-tl"></span></div></div>
     <div id="a-sub">Loading…</div>
     <div class="arow" id="a-start">
-      <button id="b-start" class="big">Start driving</button>
+      <button id="b-start" class="big">Free drive</button>
+      <button id="b-nav" class="big ghost">Navigate</button>
       <button id="b-demo" class="ghost" hidden>Try a demo drive</button>
     </div>
     <div class="arow" id="a-done" hidden>
@@ -366,7 +368,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
     <div class="btnrow"><button id="s-backup" class="ghost sm">Save a backup file</button><label class="filebtn ghost sm">Load a backup<input id="s-restore" type="file" accept="application/json,.json" hidden></label><button id="s-wipe" class="ghost sm">Delete everything</button></div>
     <h2>How it works</h2>
     <ol class="how">
-      <li>Tap Start driving and it loads every traffic light near you from OpenStreetMap, and keeps loading more as you go. Or tap “Find lights” on the Map tab.</li>
+      <li>Tap Free drive or Navigate and it loads every traffic light near you from OpenStreetMap, and keeps loading more as you go. Or tap “Find lights” on the Map tab.</li>
       <li>Drive as normal. When you wait at a light and pull away, the app notes when it went green. When you sail through, it notes that too.</li>
       <li>Faster: on the Watch tab, tap each time a light changes for 2 or 3 rounds. Then it knows that light right away.</li>
       <li>Once it knows a light, the Drive screen shows a speed that gets you there on green. It aims for the limit when that works, and never goes over it. It reads limits from the map when it can.</li>
@@ -1707,6 +1709,7 @@ async function startRoute(dest) {
   drawRoute(true); render();
   const R = S.route, rights = R.lights.filter(x => x.turn === 'R').length;
   toast((R.lights.length ? `Route set: ${R.lights.length} light${R.lights.length === 1 ? '' : 's'} on the way${rights ? `, ${rights} with a right turn` : ''}.` : 'Route set: no lights on the way.') + (R.gain >= 10 ? ` Took another way: about ${fmtDur(R.gain)} quicker, counting red lights.` : ''));
+  if (navPending) { navPending = false; if (!live.on) { show('drive'); goDrive(); } }
 }
 async function searchPlaces(q) {
   const box = el('go-res');
@@ -2101,11 +2104,15 @@ async function beginDrive() {
   const bs = el('b-start');
   if (!S.lights.length && !live.finding) {
     bs.disabled = true; bs.textContent = 'Loading lights…'; toast('Loading traffic lights near you first…');
-    try { await findLights(); } finally { bs.disabled = false; bs.textContent = 'Start driving'; }
+    try { await findLights(); } finally { bs.disabled = false; bs.textContent = 'Free drive'; }
   }
   startDrive();
 }
-el('b-start').onclick = () => { if (S.set.ck) beginDrive(); else el('ck').hidden = false; };
+const goDrive = () => { if (S.set.ck) beginDrive(); else el('ck').hidden = false; };
+el('b-start').onclick = goDrive;
+// Navigate: pick where to go on the Map tab; once the route is set, the drive starts by itself.
+let navPending = false;
+el('b-nav').onclick = () => { navPending = true; show('map'); el('m-go').onclick(); };
 el('ck-go').onclick = () => { S.set.ck = true; save(); el('ck').hidden = true; beginDrive(); };
 el('ck-x').onclick = () => { el('ck').hidden = true; };
 // End = press and hold for 1 s, so a bump or a stray tap can't end the drive.
@@ -2141,7 +2148,7 @@ el('m-add').onclick = () => {
 };
 el('m-addx').onclick = endAdd;
 el('m-go').onclick = () => { closeSheet(); el('pick').hidden = true; el('gop').hidden = false; el('go-q').focus(); };
-el('go-x').onclick = () => { el('gop').hidden = true; };
+el('go-x').onclick = () => { el('gop').hidden = true; navPending = false; };
 el('gop').addEventListener('submit', e => { e.preventDefault(); const q = el('go-q').value.trim(); if (q) searchPlaces(q); });
 el('go-res').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) { const g = goList[+b.dataset.i]; startRoute({ lat: g.lat, lon: g.lon, name: g.name }); } });
 el('pk-go').onclick = () => { if (pickAt) startRoute({ ...pickAt, name: 'Pinned spot' }); };
