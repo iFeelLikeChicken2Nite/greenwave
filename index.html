@@ -39,6 +39,9 @@ input[type=range]{accent-color:var(--go);width:160px;min-height:44px}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
 .sw:checked{background:var(--go)}.sw:checked::after{left:25px}
 .note{color:var(--sub);font-size:15px;margin:6px 0}
+.row label.ckl{flex-direction:row;gap:10px;align-items:center;text-align:left}.ckl input{width:22px;height:22px;flex:none;margin:0}
+.carrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.carrow select{font:inherit;font-size:16px;min-height:44px;padding:0 6px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:100%}
 .gw-dark{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
 .ver{font-size:12px;opacity:.7;text-align:center;margin:18px 0 4px}
 #app{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
@@ -363,8 +366,10 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
     <div class="tape" id="s-tape">
       <div class="tp tp1" aria-hidden="true"></div><div class="tp tp2" aria-hidden="true"></div>
       <p class="cs">Coming soon</p>
-    <div class="row"><label for="s-share">Share with other GreenWave drivers<small id="s-shv"></small></label><input id="s-share" type="checkbox" class="sw"></div>
-    <div class="row"><label for="s-together">Drive together<small>When another GreenWave driver is right behind you, a tip may ask you to go a little faster (never over the limit) so they make the green too. While you drive, your spot goes to the server every 2 seconds. Nobody is shown where you are. Keep a safe gap.</small></label><input id="s-together" type="checkbox" class="sw"></div>
+    <div class="row"><label for="s-share">Share your fixes with other drivers</label><input id="s-share" type="checkbox" class="sw"></div>
+    <div class="row"><label for="s-together">Catch greens with other drivers<small>When another GreenWave user is approaching you from behind, the app will politely request that you adjust your speed so you can both enjoy the green light. This will also ask drivers ahead of you to do the same. Car make, model, and color can be shared so you know who to follow.</small></label><input id="s-together" type="checkbox" class="sw"></div>
+    <div class="row col carbox"><label class="ckl"><input id="s-car" type="checkbox"> Share my car’s make, model and color (optional)</label>
+      <div class="carrow" id="s-carf" hidden><select id="s-make" aria-label="Car make"></select><select id="s-model" aria-label="Car model"></select><select id="s-color" aria-label="Car color"></select></div></div>
     </div>
     <div class="btnrow" id="s-reprow"><button id="s-rep" class="ghost sm">Report a problem</button></div>
     <h2>Your lights</h2>
@@ -1126,9 +1131,10 @@ function liveTick(E, p) {
   }
   if (LV.ws.readyState === 1 && Date.now() - LV.last >= 2000) {
     LV.last = Date.now();
-    try { LV.ws.send(JSON.stringify({ lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5), h: Math.round(E.hdg), v: +E.v.toFixed(1) })); } catch (e) {}
+    try { LV.ws.send(JSON.stringify({ lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5), h: Math.round(E.hdg), v: +E.v.toFixed(1), ...(carInfo() ? { car: carInfo() } : {}) })); } catch (e) {}
   }
 }
+function carInfo() { const c = S.set.car; return c && c.on && (c.make || c.model || c.color) ? { make: c.make || '', model: c.model || '', color: c.color || '' } : null; }
 function liveStop() { const ws = LV.ws; LV.ws = null; LV.behind = []; LV.ahead = []; LV.cell = ''; if (ws) { try { ws.close(); } catch (e) {} } }
 // The GreenWave driver right behind you (10–250 m, going about your speed), if any.
 function tailGap(v) {
@@ -1990,8 +1996,7 @@ function renderSet() {
   el('s-together').checked = shareOn() && !!S.set.together; el('s-together').disabled = !shareOn();
   el('s-reprow').hidden = !SHARE_URL; // reports come with the sharing features
   const sh = S.shared;
-  el('s-shv').textContent = !SHARE_URL ? 'Not turned on for this app yet. It needs a small free server (see the README).'
-    : 'Sends your fixes and the light timings your phone learned. Never your drives.' + (shareOn() && sh ? ` Updated ${new Date(sh.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}: ${sh.n} light${sh.n === 1 ? '' : 's'} from others nearby.` : ''); if (document.activeElement !== el('s-tt')) el('s-tt').value = S.set.ttKey || '';
+  renderCar(); if (document.activeElement !== el('s-tt')) el('s-tt').value = S.set.ttKey || '';
   el('s-voice').checked = S.set.voice; el('s-auto').checked = S.set.auto; el('s-awake').checked = S.set.awake !== false; el('s-rtor').checked = !!S.set.rtor;
   const obs = Object.values(S.obs).reduce((a, l) => a + l.length, 0);
   el('s-count').textContent = `${S.lights.length} light${S.lights.length === 1 ? '' : 's'} and ${obs} sighting${obs === 1 ? '' : 's'} saved on this phone only. Add the app to your home screen so your phone keeps them.`;
@@ -2015,7 +2020,37 @@ el('s-share').onchange = e => {
   else { liveStop(); unapplyShared(); drawMarkers(); render(); }
   renderSet();
 };
-el('s-together').onchange = e => { S.set.together = e.target.checked; save(); if (!S.set.together) liveStop(); };
+// Optional car description for "Catch greens with other drivers", so others know who to follow.
+const CARS = {
+  Acura: ['ILX', 'Integra', 'MDX', 'RDX', 'TLX'], Audi: ['A3', 'A4', 'A6', 'Q3', 'Q5', 'Q7', 'e-tron'], BMW: ['2 Series', '3 Series', '5 Series', 'X1', 'X3', 'X5', 'i4'],
+  Buick: ['Enclave', 'Encore', 'Envision'], Cadillac: ['CT4', 'CT5', 'Escalade', 'XT4', 'XT5', 'Lyriq'], Chevrolet: ['Blazer', 'Bolt', 'Camaro', 'Colorado', 'Corvette', 'Equinox', 'Malibu', 'Silverado', 'Suburban', 'Tahoe', 'Traverse', 'Trax'],
+  Chrysler: ['300', 'Pacifica'], Dodge: ['Challenger', 'Charger', 'Durango', 'Hornet'], Ford: ['Bronco', 'Edge', 'Escape', 'Expedition', 'Explorer', 'F-150', 'Maverick', 'Mustang', 'Mustang Mach-E', 'Ranger'],
+  Genesis: ['G70', 'G80', 'GV70', 'GV80'], GMC: ['Acadia', 'Canyon', 'Sierra', 'Terrain', 'Yukon'], Honda: ['Accord', 'Civic', 'CR-V', 'HR-V', 'Odyssey', 'Passport', 'Pilot', 'Ridgeline'],
+  Hyundai: ['Elantra', 'Ioniq 5', 'Kona', 'Palisade', 'Santa Fe', 'Sonata', 'Tucson', 'Venue'], Infiniti: ['Q50', 'QX50', 'QX60', 'QX80'], Jeep: ['Cherokee', 'Compass', 'Gladiator', 'Grand Cherokee', 'Wrangler'],
+  Kia: ['Carnival', 'EV6', 'Forte', 'K5', 'Seltos', 'Sorento', 'Soul', 'Sportage', 'Telluride'], 'Land Rover': ['Defender', 'Discovery', 'Range Rover'], Lexus: ['ES', 'GX', 'IS', 'NX', 'RX', 'UX'],
+  Lincoln: ['Aviator', 'Corsair', 'Nautilus', 'Navigator'], Mazda: ['CX-30', 'CX-5', 'CX-50', 'CX-90', 'Mazda3', 'MX-5 Miata'], 'Mercedes-Benz': ['C-Class', 'E-Class', 'GLA', 'GLC', 'GLE', 'S-Class'],
+  Mini: ['Cooper', 'Countryman'], Mitsubishi: ['Eclipse Cross', 'Mirage', 'Outlander'], Nissan: ['Altima', 'Frontier', 'Kicks', 'Leaf', 'Murano', 'Pathfinder', 'Rogue', 'Sentra', 'Titan', 'Versa'],
+  Porsche: ['911', 'Cayenne', 'Macan', 'Taycan'], Ram: ['1500', '2500', 'ProMaster'], Rivian: ['R1S', 'R1T'], Subaru: ['Ascent', 'Crosstrek', 'Forester', 'Impreza', 'Legacy', 'Outback', 'WRX'],
+  Tesla: ['Cybertruck', 'Model 3', 'Model S', 'Model X', 'Model Y'], Toyota: ['4Runner', 'Camry', 'Corolla', 'Highlander', 'Prius', 'RAV4', 'Sienna', 'Tacoma', 'Tundra'],
+  Volkswagen: ['Atlas', 'Golf', 'ID.4', 'Jetta', 'Taos', 'Tiguan'], Volvo: ['S60', 'XC40', 'XC60', 'XC90']
+};
+const COLORS = ['Black', 'White', 'Gray', 'Silver', 'Red', 'Blue', 'Green', 'Brown', 'Beige', 'Yellow', 'Orange', 'Gold', 'Purple'];
+const opts = (ph, list, v) => `<option value="">${ph}</option>` + list.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('') + `<option${v === 'Other' ? ' selected' : ''}>Other</option>`;
+function renderCar() {
+  const c = S.set.car || {}, on = shareOn() && !!S.set.together;
+  el('s-car').checked = !!c.on; el('s-car').disabled = !on;
+  el('s-carf').hidden = !c.on;
+  for (const id of ['s-make', 's-model', 's-color']) el(id).disabled = !on;
+  el('s-make').innerHTML = opts('Make', Object.keys(CARS), c.make);
+  el('s-model').innerHTML = opts('Model', CARS[c.make] || [], c.model);
+  el('s-color').innerHTML = opts('Color', COLORS, c.color);
+}
+const carSet = (k, v) => { S.set.car = { ...(S.set.car || {}), [k]: v }; if (k === 'make') S.set.car.model = ''; save(); renderCar(); };
+el('s-car').onchange = e => carSet('on', e.target.checked);
+el('s-make').onchange = e => carSet('make', e.target.value);
+el('s-model').onchange = e => carSet('model', e.target.value);
+el('s-color').onchange = e => carSet('color', e.target.value);
+el('s-together').onchange = e => { S.set.together = e.target.checked; save(); if (!S.set.together) liveStop(); renderCar(); };
 el('s-rep').onclick = () => {
   const c = pos || (map ? (m => ({ lat: m.lat, lon: m.lng }))(map.getCenter()) : null) || S.lights[0];
   if (!c) { toast('Load your lights or allow location first, so the report says where.'); return; }
