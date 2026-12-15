@@ -381,6 +381,8 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
     <h2>Your lights</h2>
     <div class="row"><label>“Find lights” looks this far<small>Farther takes longer to load. Lights you already have are kept.</small></label><div class="seg" id="s-reach"></div></div>
     <p class="note" id="s-count"></p>
+    <div class="btnrow" id="s-instrow"><button id="s-inst" class="big">Add to home screen</button></div>
+    <p class="note" id="s-insth" hidden></p>
     <div class="btnrow"><button id="s-backup" class="ghost sm">Save a backup file</button><label class="filebtn ghost sm">Load a backup<input id="s-restore" type="file" accept="application/json,.json" hidden></label><button id="s-wipe" class="ghost sm">Delete everything</button></div>
     <h2>How it works</h2>
     <ol class="how">
@@ -2015,7 +2017,7 @@ function renderSet() {
   renderCar(); if (document.activeElement !== el('s-tt')) el('s-tt').value = S.set.ttKey || '';
   el('s-voice').checked = S.set.voice; el('s-auto').checked = S.set.auto; el('s-awake').checked = S.set.awake !== false; el('s-rtor').checked = !!S.set.rtor;
   const obs = Object.values(S.obs).reduce((a, l) => a + l.length, 0);
-  el('s-count').textContent = `${S.lights.length} light${S.lights.length === 1 ? '' : 's'} and ${obs} sighting${obs === 1 ? '' : 's'} saved on this phone only. Add the app to your home screen so your phone keeps them.`;
+  el('s-count').textContent = `${S.lights.length} light${S.lights.length === 1 ? '' : 's'} and ${obs} sighting${obs === 1 ? '' : 's'} saved on this phone only. Add the app to your home screen so your phone keeps them.`; renderInst();
 }
 el('s-reach').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.set.reach = +b.dataset.v; save(); renderSet(); };
 el('s-units').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.set.units = b.dataset.v; S.set.lim = autoLim(S.set.units); save(); renderSet(); render(); };
@@ -2173,22 +2175,36 @@ function show(v) {
 document.querySelector('nav').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) show(b.dataset.v); };
 // First drive: a short "before you go" list. After that, straight in.
 // No lights yet? Load the ones around you first, then start.
+// Install on the home screen: the phone's own install prompt where it offers one, steps where it doesn't.
+let instEv = null;
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; renderInst(); });
+addEventListener('appinstalled', () => { instEv = null; renderInst(); toast('GreenWave is on your home screen.'); });
+function renderInst() {
+  const done = installed();
+  el('s-instrow').hidden = done;
+  if (done) el('s-insth').hidden = true;
+}
+el('s-inst').onclick = async () => {
+  if (instEv) { const e = instEv; instEv = null; e.prompt(); try { await e.userChoice; } catch (x) {} renderInst(); return; }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const h = el('s-insth'); h.hidden = false;
+  h.textContent = ios ? 'In Safari, tap the Share button (the square with an arrow), then “Add to Home Screen”.'
+    : 'Open your browser’s menu (⋮), then tap “Install app” or “Add to Home screen”.';
+};
 let splashStop = false;
 // Random tips at the bottom of the loading screen.
 const TIPS = [
   'Use of this app could make drivers behind you very angry. Don’t get got!',
   'Enable Aggressive mode in settings to beat yellows instead of submitting to them!',
   'Recommended speed too slow? In settings, you can enable an option that shows a faster speed.',
-  'Stuck waiting at a light anyway? Tap it on the Map, hit “Watch this light”, and teach it in 2 or 3 rounds.',
   'Got a passenger? Turn on passenger buttons in settings and put them to work tapping greens, yellows and reds.',
-  'Map got the speed limit wrong? Tap the light on the Map and fix it. Your number always wins.',
+  'Map got the speed limit wrong? Tap the sign and fix it. Your number always wins.',
   'Hate red lights? Turn on side streets in settings and Navigate will dodge them when it’s quicker.',
   'Right on red legal where you drive? Turn it on in settings and it’ll tell you when turning beats waiting.',
   'Teach one light and its neighbors on the same street catch on faster.',
   'A free TomTom key in settings lets the app spot traffic jams before you’re in them.',
   'Tips are spoken out loud. Turn the volume up and keep your eyes on the road.',
-  'The real light is the boss. Go on green, even when the app swears it should be green already.',
-  'Add GreenWave to your home screen so your phone never forgets your lights.',
   'Switching phones? Save a backup file in settings first, or your lights stay behind.',
   'Want a bigger net? Find lights can reach 15, 20 or 30 miles. Pick in settings.'
 ];
