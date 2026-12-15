@@ -452,6 +452,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
     <div class="spin" aria-hidden="true"><i></i><i></i><i></i></div>
     <h1>Loading traffic lights</h1>
     <p class="lead" id="splash-t">Finding the lights around you…</p>
+    <button id="splash-x" class="ghost">Cancel</button>
   </div>
 </div>
 <p class="toast" id="toast" role="status" hidden></p>
@@ -1769,16 +1770,16 @@ function autoFind() {
   findLights(true);
 }
 async function findLights(auto) {
-  if (live.finding) return;
+  if (live.finding) return 'busy';
   live.finding = true;
-  try { await findLightsNow(auto === true); } finally { live.finding = false; }
+  try { return await findLightsNow(auto === true); } finally { live.finding = false; }
 }
 async function findLightsNow(auto) {
   let c = pos;
   el('m-stat').textContent = 'Finding where you are…';
   if (!c) c = await locateOnce();
   if (!c && map) { const m = map.getCenter(); if (map.getZoom() >= 11) c = { lat: m.lat, lon: m.lng }; }
-  if (!c) { el('m-stat').textContent = 'Allow location, or zoom the map to your town, then try again.'; return; }
+  if (!c) { el('m-stat').textContent = 'Allow location, or zoom the map to your town, then try again.'; return 'noloc'; }
   el('m-stat').textContent = `Asking OpenStreetMap for traffic lights within ${reachTxt(reachM())}… This can take a minute.`;
   const reach = reachM();
   const q = `[out:json][timeout:180];node["highway"="traffic_signals"](around:${reach},${c.lat.toFixed(5)},${c.lon.toFixed(5)})->.s;.s out;way(bn.s)["highway"];out geom;`;
@@ -1790,16 +1791,17 @@ async function findLightsNow(auto) {
       j = await r.json(); break;
     } catch (e) {}
   }
-  if (!j || !Array.isArray(j.elements)) { el('m-stat').textContent = 'Could not reach OpenStreetMap. Check your signal and try again.'; return; }
+  if (!j || !Array.isArray(j.elements)) { el('m-stat').textContent = 'Could not reach OpenStreetMap. Check your signal and try again.'; return 'net'; }
   const out = mergeOsm(j);
   S.areas = [...(S.areas || []), { lat: +c.lat.toFixed(4), lon: +c.lon.toFixed(4), r: reach }].slice(-60); save();
   fetchShared(c, true);
   if (S.route) mapRouteLights(S.route);
   drawMarkers();
   if (map && S.lights.length && !auto) map.fitBounds(window.L.latLngBounds(S.lights.map(l => [l.lat, l.lon])).pad(0.05));
-  if (auto) { if (out.added) toast(`Loaded ${out.added} more lights.`); render(); return; }
+  if (auto) { if (out.added) toast(`Loaded ${out.added} more lights.`); render(); return 'ok'; }
   toast(out.total ? `Found ${out.total} lights. ${out.added} new.` : `No traffic lights found within ${reachTxt(reachM())}.`);
   render();
+  return out.total ? 'ok' : 'none';
 }
 function mergeOsm(j) {
   const nodes = j.elements.filter(e => e.type === 'node' && typeof e.lat === 'number');
@@ -2157,17 +2159,29 @@ function show(v) {
 document.querySelector('nav').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) show(b.dataset.v); };
 // First drive: a short "before you go" list. After that, straight in.
 // No lights yet? Load the ones around you first, then start.
+let splashStop = false;
 async function beginDrive() {
   const bs = el('b-start');
   if (!S.lights.length && !live.finding) {
-    bs.disabled = true; el('splash').hidden = false;
-    el('splash-t').textContent = `Finding the lights within ${reachTxt(reachM())} of you. This can take a minute.`;
-    try { await findLights(); } finally { bs.disabled = false; el('splash').hidden = true; }
+    // Stay on the loading screen until lights are in: retry every 15 s (no signal, no location yet).
+    bs.disabled = true; el('splash').hidden = false; splashStop = false;
+    try {
+      for (let n = 1; !S.lights.length && !splashStop; n++) {
+        el('splash-t').textContent = n === 1 ? `Finding the lights within ${reachTxt(reachM())} of you. This can take a minute.` : `Trying again (try ${n})…`;
+        const r = await findLights();
+        if (S.lights.length || splashStop) break;
+        const why = r === 'noloc' ? 'Can’t find where you are yet. Allow location for this app.'
+          : r === 'none' ? `No traffic lights found within ${reachTxt(reachM())} yet.` : 'Can’t reach OpenStreetMap. Check your signal.';
+        for (let k = 15; k > 0 && !splashStop; k--) { el('splash-t').textContent = `${why} Trying again in ${k} s…`; await new Promise(z => setTimeout(z, 1000)); }
+      }
+    } finally { bs.disabled = false; el('splash').hidden = true; }
+    if (splashStop) return;
   }
   startDrive();
 }
 const goDrive = () => { if (S.set.ck) beginDrive(); else el('ck').hidden = false; };
 el('b-start').onclick = goDrive;
+el('splash-x').onclick = () => { splashStop = true; el('splash').hidden = true; };
 // Navigate: pick where to go on the Map tab; once the route is set, the drive starts by itself.
 let navPending = false;
 el('b-nav').onclick = () => { navPending = true; show('map'); el('m-go').onclick(); };
