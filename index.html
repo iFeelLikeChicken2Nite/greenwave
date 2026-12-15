@@ -1224,7 +1224,7 @@ function noteFlash(L, t) {
     const nh = ev.map(e => (e.h + 6) % 24);   // hours counted from 6 PM, so the night doesn't wrap
     const a = Math.min(...nh), b = Math.max(...nh);
     L.fl = { s: (a - 6 + 24) % 24, e: (b + 1 - 6 + 24) % 24, by: 'auto' };
-    toast(`${L.name || 'A light'} seems to flash late at night. Tips there treat it as a stop sign then.`);
+    toast(`${L.name || 'A light'} seems to flash late at night. No tips there at those hours.`);
   }
   save();
 }
@@ -1500,7 +1500,7 @@ function render() {
       if (f.m && f.m.drift) act = 'Relearning';
       else { act = 'Learning'; if (f.m && f.m.conf === 'learn' && f.m.need) ss.push(`${f.m.need} more pass${f.m.need > 1 ? 'es' : ''} to learn it`); }
       break;
-    case 'flash': k = 'red'; ic = 'warn'; act = 'Flashing now'; b = 'Treat it as a stop sign'; ss.push('Flashing yellow: slow down, go with care'); break;
+    case 'flash': ic = 'light'; act = 'Flashing light'; b = 'No tip here now'; break;
     case 'near': ic = 'light'; act = 'At the light'; b = 'Watch the light'; if (TS[f.turn]) ss.push(TS[f.turn]); break;
     case 'wait':
       ic = 'light'; act = 'Stopped'; b = 'Watch the light';
@@ -1956,7 +1956,7 @@ function openSheet(id) {
     <div class="row"><label for="sh-lim">Speed limit here (${u.n})<small>Yours wins. ${(lt.ms || []).length || lt.slim ? `Blank = ${lt.slim ? 'other drivers’ or the map’s' : 'the map’s'}.` : 'The map doesn’t have one here. Add it so tips use it.'}</small></label><input id="sh-lim" type="number" inputmode="numeric" placeholder="${(lt.ms || []).length ? spd(Math.min(...lt.ms.map(e => e.lim))) : ''}" value="${lt.lim ? spd(lt.lim) : ''}"></div>
     ${lt.slim ? `<p class="note">Other GreenWave drivers say ${spd(lt.slim.v)} ${u.n} here (${lt.slim.n} ${lt.slim.n === 1 ? 'person' : 'people'}).</p>` : ''}
     <div class="row col"><label class="ckl"><input id="sh-fl" type="checkbox"${lt.fl ? ' checked' : ''}> Flashes late at night</label>
-      <small class="note">${lt.fl && lt.fl.by === 'auto' ? 'Noticed by itself from your short stops here at night. ' : ''}During these hours tips treat it as a stop sign and nothing is learned.</small>
+      <small class="note">${lt.fl && lt.fl.by === 'auto' ? 'Noticed by itself from your short stops here at night. ' : ''}During these hours it gives no tips here and learns nothing.</small>
       ${lt.fl ? `<div class="minrow"><span>From</span><select id="sh-fls">${hourOpts(lt.fl.s)}</select><span>to</span><select id="sh-fle">${hourOpts(lt.fl.e)}</select></div>` : ''}</div>
     <div class="btnrow"><button class="big" data-act="watch">Watch this light</button><button class="ghost sm" data-act="del">Delete light</button>${SHARE_URL ? '<button class="ghost sm" data-act="rep">Report a problem</button>' : ''}</div>`;
   el('sheet').hidden = false;
