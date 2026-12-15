@@ -242,7 +242,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
 <section class="view on" id="v-drive" aria-label="Drive">
   <div class="dhead">
     <div class="dn"><b id="d-name">GreenWave</b><span id="d-dist"></span></div>
-    <span id="d-gps" class="pill">GPS off</span>
+    <span id="d-gps" class="pill" hidden></span>
   </div>
   <div class="demo" id="demo" hidden>
     <span>Demo drive</span>
@@ -1377,7 +1377,7 @@ function render() {
     else if (Date.now() - live.lastFixWall > 6000) { pill = 'GPS lost'; warn = true; }
     else if ((live.fix.acc || 0) > 30) { pill = 'Weak GPS'; warn = true; }
     else if (S.route && !S.route.on) { pill = 'Off route'; warn = true; }
-  } else if (!demo.on) pill = S.route ? 'Route set' : 'GPS off';
+  } else if (!demo.on && S.route) pill = 'Route set';   // not driving: nothing to say about GPS
   const gp = el('d-gps');
   gp.textContent = pill; gp.hidden = !pill; gp.classList.toggle('warn', warn);
   document.querySelector('.dhead').hidden = driving && !pill;
