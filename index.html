@@ -111,9 +111,9 @@ nav button[aria-current=true]{color:var(--ink);box-shadow:inset 0 3px 0 var(--in
 .hold::before{content:"";position:absolute;inset:0;background:var(--stop);transform:scaleX(0);transform-origin:left;opacity:.35}
 .hold.ing::before{transform:scaleX(1);transition:transform 1s linear}
 .hold span{position:relative}
-.pass{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.pass{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .pass small{grid-column:1/-1;color:var(--sub);font-size:14px;font-weight:600}
-.pass button{min-height:56px}
+.pass button{min-height:56px;padding:0 6px;line-height:1.15;text-align:center}
 .cklist{font-size:19px}.cklist li{margin:12px 0}
 .repw{display:flex;flex-direction:column;gap:2px;margin:8px 0 12px}
 .repw label{display:flex;align-items:center;gap:12px;min-height:48px;font-size:18px;font-weight:600}
@@ -288,6 +288,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
       <small>Passenger: tap when the next light changes</small>
       <button id="b-g" class="tg">Turned green</button>
       <button id="b-y" class="ty">Turned yellow</button>
+      <button id="b-r" class="tr">Turned red</button>
     </div>
     <button id="b-stop" class="hold"><span>Hold to end drive</span></button>
   </div>
@@ -349,7 +350,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
     <div class="row"><label for="s-tsense">Notice slow traffic I’m in<small>If you can’t get near the limit, tips use the speed traffic allows and leave time for the queue at the light</small></label><input id="s-tsense" type="checkbox" class="sw"></div>
     <div class="row col"><label for="s-tt">Live traffic ahead (optional)<small>Paste a free TomTom key to see slowdowns before you reach them. Get one at developer.tomtom.com. Your spot near the next light is sent to TomTom.</small></label>
       <div class="keyrow"><input id="s-tt" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="TomTom API key"><button id="s-ttc" class="ghost sm">Check</button></div><small id="s-ttv" aria-live="polite"></small></div>
-    <div class="row"><label for="s-pass">Passenger buttons on the drive screen<small>“Turned green” and “Turned yellow”, for a passenger to tap. Off keeps the screen simple.</small></label><input id="s-pass" type="checkbox" class="sw"></div>
+    <div class="row"><label for="s-pass">Passenger buttons on the drive screen<small>“Turned green”, “Turned yellow” and “Turned red”, for a passenger to tap. Off keeps the screen simple.</small></label><input id="s-pass" type="checkbox" class="sw"></div>
     <div class="row"><label for="s-awake">Keep the screen on<small>While driving or watching a light</small></label><input id="s-awake" type="checkbox" class="sw"></div>
     <div class="row"><label>Look<small>Auto: dark at night and on very cloudy days</small></label><div class="seg" id="s-theme"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
     <h2>Share with other drivers</h2>
@@ -1599,7 +1600,7 @@ function passengerTap(k) {
   const f = live.res && live.res.first;
   if (!f || live.hdg == null) { toast('No light ahead to note.'); return; }
   addObs(f.L, live.hdg, k, Date.now(), 1, 'tap');
-  toast(`Noted: ${f.L.name || 'light'} turned ${k === 'G' ? 'green' : 'yellow'}.`);
+  toast(`Noted: ${f.L.name || 'light'} turned ${({ G: 'green', R: 'yellow', X: 'red' })[k]}.`);
   if (navigator.vibrate) navigator.vibrate(30);
 }
 
@@ -2123,6 +2124,7 @@ el('dm-x').onclick = () => { demo.done = null; demoStop(); };
 el('dm-f').onchange = () => { demo.mixed = true; };
 el('b-g').onclick = () => passengerTap('G');
 el('b-y').onclick = () => passengerTap('R');
+el('b-r').onclick = () => passengerTap('X');
 el('m-find').onclick = findLights;
 el('m-add').onclick = () => {
   if (!map) return;
