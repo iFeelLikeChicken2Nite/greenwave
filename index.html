@@ -360,6 +360,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
     </div>
     <div class="btnrow" id="s-reprow"><button id="s-rep" class="ghost sm">Report a problem</button></div>
     <h2>Your lights</h2>
+    <div class="row"><label>“Find lights” looks this far<small>Farther takes longer to load. Lights you already have are kept.</small></label><div class="seg" id="s-reach"></div></div>
     <p class="note" id="s-count"></p>
     <div class="btnrow"><button id="s-backup" class="ghost sm">Save a backup file</button><label class="filebtn ghost sm">Load a backup<input id="s-restore" type="file" accept="application/json,.json" hidden></label><button id="s-wipe" class="ghost sm">Delete everything</button></div>
     <h2>How it works</h2>
@@ -452,7 +453,7 @@ const rid = p => p + Math.random().toString(36).slice(2, 9);
 const KEY = 'greenwave.v1';
 const usLike = /^(en-(US|GB|LR)|my)/i.test(navigator.language || 'en-US');
 function defaults() {
-  return { lights: [], obs: {}, set: { units: usLike ? 'mph' : 'kmh', lim: autoLim(usLike ? 'mph' : 'kmh'), minPct: 65, minAbs: 0, alt: false, voice: true, auto: true, awake: true, push: false, pass: false, ck: false, share: false, together: false, sidestreets: false, tsense: true, ttKey: '', rtor: /^en-(US|CA)/i.test(navigator.language || 'en-US'), theme: 'auto', intro: false } };
+  return { lights: [], obs: {}, set: { units: usLike ? 'mph' : 'kmh', lim: autoLim(usLike ? 'mph' : 'kmh'), minPct: 65, minAbs: 0, alt: false, voice: true, auto: true, awake: true, push: false, pass: false, ck: false, share: false, together: false, sidestreets: false, tsense: true, ttKey: '', rtor: /^en-(US|CA)/i.test(navigator.language || 'en-US'), theme: 'auto', intro: false, reach: 16000 } };
 }
 // Used only for the tips where the map has no speed limit (no sign is shown then): 30 mph or 50 km/h.
 function autoLim(units) { return units === 'mph' ? 30 * 0.44704 : 50 / 3.6; }
@@ -1719,14 +1720,18 @@ function addLight(lat, lon) {
   toast('Light added. Give it a name if you like.');
 }
 function endAdd() { adding = false; el('cross').hidden = true; el('m-add').textContent = 'Add a light'; el('m-addx').hidden = true; drawMarkers(); }
+// How far "Find lights" reaches, in meters: about 4, 10 and 20 miles.
+const REACH = [6000, 16000, 32000];
+const reachTxt = m => S.set.units === 'mph' ? `${Math.round(m / 1609.344)} mi` : `${Math.round(m / 1000)} km`;
 async function findLights() {
   let c = pos;
   el('m-stat').textContent = 'Finding where you are…';
   if (!c) c = await locateOnce();
   if (!c && map) { const m = map.getCenter(); if (map.getZoom() >= 11) c = { lat: m.lat, lon: m.lng }; }
   if (!c) { el('m-stat').textContent = 'Allow location, or zoom the map to your town, then try again.'; return; }
-  el('m-stat').textContent = 'Asking OpenStreetMap for traffic lights…';
-  const q = `[out:json][timeout:60];node["highway"="traffic_signals"](around:6000,${c.lat.toFixed(5)},${c.lon.toFixed(5)})->.s;.s out;way(bn.s)["highway"];out geom;`;
+  el('m-stat').textContent = `Asking OpenStreetMap for traffic lights within ${reachTxt(S.set.reach || 16000)}… This can take a minute.`;
+  const reach = S.set.reach || 16000;
+  const q = `[out:json][timeout:180];node["highway"="traffic_signals"](around:${reach},${c.lat.toFixed(5)},${c.lon.toFixed(5)})->.s;.s out;way(bn.s)["highway"];out geom;`;
   let j = null;
   for (const url of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
     try {
@@ -1741,7 +1746,7 @@ async function findLights() {
   if (S.route) mapRouteLights(S.route);
   drawMarkers();
   if (map && S.lights.length) map.fitBounds(window.L.latLngBounds(S.lights.map(l => [l.lat, l.lon])).pad(0.05));
-  toast(out.total ? `Found ${out.total} lights. ${out.added} new.` : `No traffic lights found within ${S.set.units === 'mph' ? 'about 4 miles' : '6 km'}.`);
+  toast(out.total ? `Found ${out.total} lights. ${out.added} new.` : `No traffic lights found within ${reachTxt(S.set.reach || 16000)}.`);
   render();
 }
 function mergeOsm(j) {
@@ -1762,10 +1767,12 @@ function mergeOsm(j) {
       }
     });
   }
-  const cl = [];
+  const cl = [], grid = new Map(), cell = (la, lo) => Math.floor(la / 0.001) + ':' + Math.floor(lo / 0.001);
+  const near = nd => { const a = Math.floor(nd.lat / 0.001), b = Math.floor(nd.lon / 0.001);
+    for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) for (const c of grid.get((a + i) + ':' + (b + k)) || []) if (dist(c, nd) < 35) return c; return null; };
   for (const nd of nodes) {
-    let c = cl.find(c => dist(c, nd) < 35);
-    if (!c) { c = { lat: nd.lat, lon: nd.lon, ids: [], names: new Set(), junc: false, ms: [] }; cl.push(c); }
+    let c = near(nd);
+    if (!c) { c = { lat: nd.lat, lon: nd.lon, ids: [], names: new Set(), junc: false, ms: [] }; cl.push(c); const key = cell(nd.lat, nd.lon); if (!grid.has(key)) grid.set(key, []); grid.get(key).push(c); }
     else { const k = c.ids.length; c.lat = (c.lat * k + nd.lat) / (k + 1); c.lon = (c.lon * k + nd.lon) / (k + 1); }
     c.ids.push(nd.id);
     for (const s of names.get(nd.id) || []) c.names.add(s);
@@ -1773,9 +1780,13 @@ function mergeOsm(j) {
     for (const e of ms.get(nd.id) || []) if (!c.ms.some(x => x.lim === e.lim && angDiff(x.b, e.b) < 10)) c.ms.push(e);
   }
   let added = 0;
+  const lg = new Map();
+  for (const l of S.lights) { const key = cell(l.lat, l.lon); if (!lg.has(key)) lg.set(key, []); lg.get(key).push(l); }
+  const nearLight = c => { const a = Math.floor(c.lat / 0.001), b = Math.floor(c.lon / 0.001);
+    for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) for (const l of lg.get((a + i) + ':' + (b + k)) || []) if (dist(l, c) < 35) return l; return null; };
   for (const c of cl) {
     const name = [...c.names].slice(0, 2).join(' & ');
-    const ex = S.lights.find(l => dist(l, c) < 35);
+    const ex = nearLight(c);
     if (ex) { if (!ex.name && name) ex.name = name; if (c.ms.length) ex.ms = c.ms; continue; }
     const oid = 'o' + Math.min(...c.ids);
     if ((S.gone || []).some(g => g.id === oid || dist(g, c) < 25)) continue;   // you deleted it
@@ -1918,6 +1929,7 @@ setInterval(() => { if (cur === 'watch') watchStat(); }, 500);
 function renderSet() {
   const u = U();
   for (const b of el('s-units').children) b.setAttribute('aria-pressed', b.dataset.v === S.set.units);
+  el('s-reach').innerHTML = REACH.map(m => `<button data-v="${m}" aria-pressed="${m === (S.set.reach || 16000)}">${reachTxt(m)}</button>`).join('');
   for (const b of el('s-theme').children) b.setAttribute('aria-pressed', b.dataset.v === S.set.theme);
   el('s-min').value = S.set.minPct; el('s-minp').textContent = S.set.minPct + '%'; el('s-minu').textContent = u.n;
   if (document.activeElement !== el('s-mina')) el('s-mina').value = S.set.minAbs > 0 ? spd(S.set.minAbs) : '';
@@ -1937,6 +1949,7 @@ function renderSet() {
   const obs = Object.values(S.obs).reduce((a, l) => a + l.length, 0);
   el('s-count').textContent = `${S.lights.length} light${S.lights.length === 1 ? '' : 's'} and ${obs} sighting${obs === 1 ? '' : 's'} saved on this phone only. Add the app to your home screen so your phone keeps them.`;
 }
+el('s-reach').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.set.reach = +b.dataset.v; save(); renderSet(); };
 el('s-units').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.set.units = b.dataset.v; S.set.lim = autoLim(S.set.units); save(); renderSet(); render(); };
 el('s-theme').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.set.theme = b.dataset.v; save(); renderSet(); applyTheme(); clouds(); };
 el('s-min').oninput = e => { S.set.minPct = +e.target.value; save(); renderSet(); };
