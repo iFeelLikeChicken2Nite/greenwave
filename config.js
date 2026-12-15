@@ -6,4 +6,4 @@ window.GW_SHARE = '';
 
 // How users can reach you about problems, like wrong or abused speed limits:
 // an email address ('you@example.com') or a web link ('https://...'). Blank = no email or link.
-window.GW_CONTACT = '';
+window.GW_CONTACT = 'grantandalvernon@gmail.com';

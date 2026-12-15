@@ -38,6 +38,7 @@ input[type=range]{accent-color:var(--go);width:160px;min-height:44px}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
 .sw:checked{background:var(--go)}.sw:checked::after{left:25px}
 .note{color:var(--sub);font-size:15px;margin:6px 0}
+.ver{font-size:12px;opacity:.7;text-align:center;margin:18px 0 4px}
 #app{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
 .views{position:relative;min-height:0}
 .view{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto;padding-top:env(safe-area-inset-top)}
@@ -373,6 +374,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
     <h2>Safety</h2>
     <p>Use a phone mount. Don’t touch the phone while you drive. Tips are guesses. The real light, the speed limit and the road always come first.</p>
     <p class="note">Map data © OpenStreetMap contributors. Map tiles © CARTO. Weather for the Auto look from Open-Meteo. Search by Photon, routes by OSRM, live traffic (if you add a key) by TomTom.</p>
+    <p class="note ver" id="s-ver"></p>
   </div>
 </section>
 
@@ -429,6 +431,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
 </div>
 <p class="toast" id="toast" role="status" hidden></p>
 
+<script src="version.js"></script>
 <script src="config.js"></script>
 <script src="leaflet.js"></script>
 <script>window.L||document.write('<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>')</script>
@@ -747,6 +750,7 @@ function addObs(lt, h, k, t, w, src) {
    your exact position. */
 const SHARE_URL = String(window.GW_SHARE || '').trim().replace(/\/+$/, '');
 const CONTACT = String(window.GW_CONTACT || '').trim();
+el('s-ver').textContent = 'GreenWave version ' + (window.GW_VERSION || '?');
 // How far other drivers' speed limit may go above the map's (or the 30 mph / 50 km/h guess): 9 m/s ≈ 20 mph ≈ 32 km/h.
 const SHARED_LIM_UP = 9;
 const shareOn = () => !!SHARE_URL && !!S.set.share;

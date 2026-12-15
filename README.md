@@ -79,8 +79,9 @@ When it's done you only paste its address into `config.js`.
 ## Files
 
 - `index.html` – the whole app (screens, timing math, GPS, map)
-- `config.js` – your server address and contact for reports (both blank for now)
+- `config.js` – your server address and contact email for problem reports (server blank for now)
 - `sw.js` – lets the app open with no signal
+- `version.js` – the version number. Bump it on every release so phones pick up the new files
 - `manifest.webmanifest`, `icon*.png`, `icon.svg` – home screen name and icon
 - `leaflet.js`, `leaflet.css` – the map library (Leaflet 1.9.4, BSD-2 license)
 - `server/` – the optional sharing server for Cloudflare (`worker.js`, `wrangler.toml`, setup steps in `README.md`)
