@@ -1798,7 +1798,7 @@ function openSheet(id) {
     ${rows}
     <div class="row"><label for="sh-lim">Speed limit here (${u.n})<small>Yours wins. ${(lt.ms || []).length || lt.slim ? `Blank = ${lt.slim ? 'other drivers’ or the map’s' : 'the map’s'}.` : 'The map doesn’t have one here. Add it so tips use it.'}</small></label><input id="sh-lim" type="number" inputmode="numeric" placeholder="${(lt.ms || []).length ? spd(Math.min(...lt.ms.map(e => e.lim))) : ''}" value="${lt.lim ? spd(lt.lim) : ''}"></div>
     ${lt.slim ? `<p class="note">Other GreenWave drivers say ${spd(lt.slim.v)} ${u.n} here (${lt.slim.n} ${lt.slim.n === 1 ? 'person' : 'people'}).</p>` : ''}
-    <div class="btnrow"><button class="big" data-act="watch">Watch this light</button><button class="ghost sm" data-act="del">Delete light</button>${SHARE_URL || CONTACT ? '<button class="ghost sm" data-act="rep">Report a problem</button>' : ''}</div>`;
+    <div class="btnrow"><button class="big" data-act="watch">Watch this light</button><button class="ghost sm" data-act="del">Delete light</button>${SHARE_URL ? '<button class="ghost sm" data-act="rep">Report a problem</button>' : ''}</div>`;
   el('sheet').hidden = false;
 }
 function closeSheet() { el('sheet').hidden = true; sheetId = null; }
@@ -1914,7 +1914,7 @@ function renderSet() {
   el('s-tsense').checked = S.set.tsense !== false; el('s-pass').checked = !!S.set.pass; el('s-side').checked = !!S.set.sidestreets; el('s-alt').checked = !!S.set.alt;
   el('s-share').checked = shareOn(); el('s-share').disabled = !SHARE_URL;
   el('s-together').checked = shareOn() && !!S.set.together; el('s-together').disabled = !shareOn();
-  el('s-reprow').hidden = !SHARE_URL && !CONTACT;
+  el('s-reprow').hidden = !SHARE_URL; // reports come with the sharing features
   const sh = S.shared;
   el('s-shv').textContent = !SHARE_URL ? 'Not turned on for this app yet. It needs a small free server (see the README).'
     : 'Sends your fixes and the light timings your phone learned. Never your drives.' + (shareOn() && sh ? ` Updated ${new Date(sh.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}: ${sh.n} light${sh.n === 1 ? '' : 's'} from others nearby.` : ''); if (document.activeElement !== el('s-tt')) el('s-tt').value = S.set.ttKey || '';
