@@ -158,6 +158,7 @@ nav button[aria-current=true]{color:var(--ink);box-shadow:inset 0 3px 0 var(--in
 .sheet{position:absolute;left:0;right:0;bottom:0;max-height:80%;overflow-y:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:16px 16px 24px;z-index:1100;box-shadow:0 -6px 30px rgba(0,0,0,.3)}
 .sh-top{display:flex;gap:10px;align-items:center;margin-bottom:8px}
 #sh-name{flex:1;width:auto;font-weight:700}
+.sh-nm{flex:1;font-size:17px;align-self:center}
 .aprow{display:flex;align-items:center;gap:12px;padding:12px 0 6px;border-top:1px solid var(--line)}
 .apt{flex:1;display:flex;flex-direction:column}.apt span{color:var(--sub);font-size:15px}
 .ar{display:inline-flex;width:40px;height:40px;border-radius:50%;background:var(--panel);align-items:center;justify-content:center;flex:none}
@@ -774,7 +775,7 @@ function shareItems(now, timing) {
   for (const lt of S.lights) {
     const base = { lid: lt.id, lat: +lt.lat.toFixed(6), lon: +lt.lon.toFixed(6) };
     if (lt.lim || up[lt.id + '|lim']) put(lt.id + '|lim', { ...base, k: 'lim', val: lt.lim ? { v: +lt.lim.toFixed(2) } : null });
-    if (lt.named) put(lt.id + '|name', { ...base, k: 'name', val: lt.name ? { n: lt.name.slice(0, 60) } : null });
+    if (lt.named && canName(lt)) put(lt.id + '|name', { ...base, k: 'name', val: lt.name ? { n: lt.name.slice(0, 60) } : null });
     if (lt.src === 'me') put(lt.id + '|add', { ...base, k: 'add', val: lt.name ? { n: lt.name.slice(0, 60) } : {} });
     if (!timing) continue;
     for (const ap of lt.ap || []) {
@@ -849,7 +850,7 @@ function applyShared(list, p) {
       L = { id: e.lid, lat: +e.lat, lon: +e.lon, name: '', off: 8, src: 'shared', ap: [] };
       S.lights.push(L);
     }
-    if (e.name && !L.named) L.name = String(e.name).slice(0, 60);
+    if (e.name && !L.named && L.src === 'shared') L.name = String(e.name).slice(0, 60);
     if (e.lim && e.lim.v > 0) L.slim = { v: +e.lim.v, n: +e.lim.n || 1 };
     if (Array.isArray(e.t) && e.t.length) {
       L.sht = e.t.filter(t => t && t.C >= 20 && t.C <= 240 && t.gLen > 0 && t.gLen < t.C).map(t => ({ h: +t.h, p: +t.p, C: +t.C, g0: +t.g0, gLen: +t.gLen, n: +t.n || 1 }));
@@ -1783,6 +1784,8 @@ function mergeOsm(j) {
   save();
   return { total: cl.length, added };
 }
+// Only lights you added yourself can be renamed. Map lights keep their street names.
+function canName(lt) { return lt.src === 'me'; }
 function openSheet(id) {
   const lt = S.lights.find(l => l.id === id);
   if (!lt) { closeSheet(); return; }
@@ -1794,7 +1797,7 @@ function openSheet(id) {
       <div class="apbtns"><button class="ghost sm" data-act="man" data-ap="${a.id}">Set timing by hand</button><button class="ghost sm" data-act="clr" data-ap="${a.id}">Forget this direction</button></div>
       <form class="man" data-ap="${a.id}" hidden><label>Repeats every <input type="number" inputmode="numeric" name="C" min="20" max="240" value="${a.man && a.man.C ? a.man.C : ok ? m.C : ''}"> s</label><label>Green lasts <input type="number" inputmode="numeric" name="G" min="5" max="200" value="${a.man && a.man.G ? a.man.G : ok ? Math.round(m.gLen) : ''}"> s</label><button class="sm">Save</button></form>`;
   }).join('') || '<p class="note">Nothing learned yet. Drive through it, or watch it for a few changes.</p>';
-  el('sheet').innerHTML = `<div class="sh-top"><input id="sh-name" type="text" value="${esc(lt.name)}" placeholder="Name this light" aria-label="Light name"><button class="ghost sm" data-act="close">Close</button></div>
+  el('sheet').innerHTML = `<div class="sh-top">${canName(lt) ? `<input id="sh-name" type="text" value="${esc(lt.name)}" placeholder="Name this light" aria-label="Light name">` : `<b class="sh-nm">${esc(lt.name || 'Traffic light')}</b>`}<button class="ghost sm" data-act="close">Close</button></div>
     ${rows}
     <div class="row"><label for="sh-lim">Speed limit here (${u.n})<small>Yours wins. ${(lt.ms || []).length || lt.slim ? `Blank = ${lt.slim ? 'other drivers’ or the map’s' : 'the map’s'}.` : 'The map doesn’t have one here. Add it so tips use it.'}</small></label><input id="sh-lim" type="number" inputmode="numeric" placeholder="${(lt.ms || []).length ? spd(Math.min(...lt.ms.map(e => e.lim))) : ''}" value="${lt.lim ? spd(lt.lim) : ''}"></div>
     ${lt.slim ? `<p class="note">Other GreenWave drivers say ${spd(lt.slim.v)} ${u.n} here (${lt.slim.n} ${lt.slim.n === 1 ? 'person' : 'people'}).</p>` : ''}
@@ -1831,7 +1834,7 @@ el('sheet').addEventListener('submit', e => {
 });
 el('sheet').addEventListener('change', e => {
   const lt = S.lights.find(l => l.id === sheetId); if (!lt) return;
-  if (e.target.id === 'sh-name') { lt.name = e.target.value.trim().slice(0, 60); lt.named = true; save(); syncSoon(); }
+  if (e.target.id === 'sh-name' && canName(lt)) { lt.name = e.target.value.trim().slice(0, 60); lt.named = true; save(); syncSoon(); }
   if (e.target.id === 'sh-lim') { const v = +e.target.value; if (v > 0) lt.lim = v / U().k; else delete lt.lim; save(); syncSoon(); }
 });
 
