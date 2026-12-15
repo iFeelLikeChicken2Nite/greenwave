@@ -254,6 +254,13 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="heroS" viewBox="0 0 360 130">
+      <path d="M0 130 L162 46 L198 46 L360 130Z" fill="var(--road)"/>
+      <path d="M180 52 L180 62 M180 72 L180 86 M180 98 L180 116" stroke="var(--mark)" stroke-width="3" stroke-linecap="round"/>
+      <g fill="#14181b"><rect x="150" y="2" width="22" height="58" rx="6"/><rect x="185" y="14" width="15" height="40" rx="4"/><rect x="206" y="22" width="10" height="27" rx="3"/><rect x="221" y="28" width="7" height="18" rx="2"/></g>
+      <g fill="#3a4246"><circle cx="161" cy="13" r="7"/><circle cx="161" cy="31" r="7"/><circle cx="192.5" cy="21.5" r="4.8"/><circle cx="192.5" cy="34" r="4.8"/><circle cx="211" cy="27" r="3.2"/><circle cx="211" cy="35.5" r="3.2"/><circle cx="224.5" cy="31.5" r="2.1"/><circle cx="224.5" cy="37" r="2.1"/></g>
+      <g fill="#35e07f"><circle cx="161" cy="49" r="7"/><circle cx="192.5" cy="46.5" r="4.8"/><circle cx="211" cy="44" r="3.2"/><circle cx="224.5" cy="42.5" r="2.1"/></g>
+    </symbol></svg>
 <div id="app">
 <div class="views">
 
@@ -269,13 +276,6 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
     <button id="dm-x" class="sm">Exit demo</button>
   </div>
   <div class="adv" id="adv" data-k="idle">
-    <svg id="hero" viewBox="0 0 360 130" aria-hidden="true">
-      <path d="M0 130 L162 46 L198 46 L360 130Z" fill="var(--road)"/>
-      <path d="M180 52 L180 62 M180 72 L180 86 M180 98 L180 116" stroke="var(--mark)" stroke-width="3" stroke-linecap="round"/>
-      <g fill="#14181b"><rect x="150" y="2" width="22" height="58" rx="6"/><rect x="185" y="14" width="15" height="40" rx="4"/><rect x="206" y="22" width="10" height="27" rx="3"/><rect x="221" y="28" width="7" height="18" rx="2"/></g>
-      <g fill="#3a4246"><circle cx="161" cy="13" r="7"/><circle cx="161" cy="31" r="7"/><circle cx="192.5" cy="21.5" r="4.8"/><circle cx="192.5" cy="34" r="4.8"/><circle cx="211" cy="27" r="3.2"/><circle cx="211" cy="35.5" r="3.2"/><circle cx="224.5" cy="31.5" r="2.1"/><circle cx="224.5" cy="37" r="2.1"/></g>
-      <g fill="#35e07f"><circle cx="161" cy="49" r="7"/><circle cx="192.5" cy="46.5" r="4.8"/><circle cx="211" cy="44" r="3.2"/><circle cx="224.5" cy="42.5" r="2.1"/></g>
-    </svg>
     <div class="atop" id="a-top" hidden><span class="ico" id="a-ico" aria-hidden="true"></span><span id="a-act"></span></div>
     <div class="abig"><span id="a-big">Catch the green</span><span id="a-unit"></span><span class="alt" id="a-alt" hidden><b id="a-altn"></b><small id="a-altl"></small></span></div>
     <div class="atime" id="a-time" hidden><div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rt" cx="50" cy="50" r="44"/><circle class="rf" id="a-rf" cx="50" cy="50" r="44"/></svg><b id="a-tn"></b></div><div class="tl"><span id="a-ts">seconds</span><span id="a-tl"></span></div></div>
@@ -415,7 +415,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
 
 <div class="intro" id="intro" hidden>
   <div>
-    <svg viewBox="0 0 360 130" style="width:100%;height:auto" aria-hidden="true"><use href="#hero"/></svg>
+    <svg viewBox="0 0 360 130" style="width:100%;height:auto" aria-hidden="true"><use href="#heroS"/></svg>
     <h1>GreenWave</h1>
     <p class="lead">It learns the traffic lights in your town. Then it tells you a speed that gets you to the next light on green.</p>
     <ol>
@@ -457,7 +457,6 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
 </div>
 <div class="intro splash" id="splash" hidden role="status" aria-live="polite">
   <div>
-    <svg viewBox="0 0 360 130" style="width:100%;height:auto" aria-hidden="true"><use href="#hero"/></svg>
     <div class="spin" aria-hidden="true"><i></i><i></i><i></i></div>
     <h1>Loading traffic lights</h1>
     <p class="lead" id="splash-t">Finding the lights around you…</p>
@@ -1405,7 +1404,6 @@ function render() {
   el('a-start').hidden = driving || !!done;
   el('a-done').hidden = !done;
   el('b-again').hidden = !demo.done;
-  el('hero').toggleAttribute('hidden', driving || !!done);
   el('gauge').hidden = el('strip').hidden = !driving;
   el('dbtns').hidden = !live.on;
   el('d-pass').hidden = !S.set.pass;
