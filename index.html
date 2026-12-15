@@ -185,6 +185,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
 .wstat>div:last-child{flex:1;display:flex;flex-direction:column;gap:4px}
 #w-since{font-weight:800;font-size:20px}
 .wempty{padding:24px 16px}
+.wact{display:flex;gap:10px;flex-wrap:wrap}
 /* settings */
 .set{padding:8px 16px 32px;max-width:680px;width:100%}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -322,7 +323,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
     <div class="wmapbox"><div id="wmap"></div><div class="rose" id="rose"></div></div>
     <p class="whint" id="w-hint">1. Tap the arrow for the way cars drive toward this light.</p>
     <div class="wbtns"><button id="w-g" class="tg">Turned green</button><button id="w-y" class="ty">Turned yellow</button></div>
-    <div class="wstat"><div id="w-wheel"></div><div><div id="w-since">Wait for a change</div><div id="w-model" class="note">2. Tap each time it changes, for 2 or 3 rounds.</div><div><button id="w-undo" class="ghost sm">Undo last tap</button></div></div></div>
+    <div class="wstat"><div id="w-wheel"></div><div><div id="w-since">Wait for a change</div><div id="w-model" class="note">2. Tap each time it changes, for 2 or 3 rounds.</div><div class="wact"><button id="w-undo" class="ghost sm">Undo last tap</button><button id="w-done" class="sm" hidden>Done</button></div></div></div>
   </div>
   <div class="wempty" id="w-empty" hidden>
     <p class="lead">Pick a light first.</p>
@@ -1881,6 +1882,7 @@ function watchStat() {
     el('w-model').textContent = W.taps.length ? `${W.taps.length} tap${W.taps.length > 1 ? 's' : ''} so far. Keep tapping every change.` : '2. Tap each time it changes, for 2 or 3 rounds.';
     el('w-wheel').innerHTML = '';
   }
+  el('w-done').hidden = !W.taps.length;
 }
 function watchTap(k) {
   const lt = S.lights.find(l => l.id === W.id); if (!lt) return;
@@ -1900,6 +1902,16 @@ el('w-undo').onclick = () => {
   save(); W.last = W.taps.length ? W.taps[W.taps.length - 1] : null; renderWatch();
 };
 el('w-pick').onclick = () => show('map');
+// Done: taps are already saved as you go. This wraps up the session, says what was learned, and goes back to the map.
+el('w-done').onclick = () => {
+  const lt = S.lights.find(l => l.id === W.id);
+  const ap = lt && W.h != null ? matchAp(lt, W.h) : null, m = ap ? modelFor(S, ap, Date.now(), lt) : null;
+  const n = W.taps.length;
+  save();
+  W.taps = []; W.last = null; W.h = null;
+  show('map');
+  toast(isOk(m) ? `Saved. ${lt.name || 'This light'}: repeats every ${m.C} s, green for ${Math.round(m.gLen)} s.` : `Saved ${n} tap${n === 1 ? '' : 's'}. Watch a few more rounds later to finish learning this light. It also learns as you drive.`);
+};
 setInterval(() => { if (cur === 'watch') watchStat(); }, 500);
 
 /* ================= settings ================= */
