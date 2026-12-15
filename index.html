@@ -56,6 +56,7 @@ nav button[aria-current=true]{color:var(--ink);box-shadow:inset 0 3px 0 var(--in
 .adv{flex:1 0 auto;min-height:250px;display:flex;flex-direction:column;justify-content:center;padding:20px max(20px,env(safe-area-inset-left)) 24px;background:var(--panel);color:var(--ink);transition:background-color .3s}
 #a-big{font-weight:800;font-size:clamp(46px,15vw,104px);line-height:1;letter-spacing:-.02em}
 #a-sub{font-size:19px;font-weight:600;margin-top:12px;max-width:36ch}
+#a-sub:empty{display:none}
 .mini{flex-basis:100%;margin:2px 0 0;font-weight:600}
 .adv[data-k] .mini{color:inherit;opacity:.75}
 /* ---- driving: built to be read in a quick glance ---- */
@@ -264,8 +265,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
     <div id="a-sub">Loading…</div>
     <div class="arow" id="a-start">
       <button id="b-start" class="big">Start driving</button>
-      <button id="b-demo" class="ghost">Try a demo drive</button>
-      <p class="note mini">Phone in a mount. Volume up. Set a route first if you want one.</p>
+      <button id="b-demo" class="ghost" hidden>Try a demo drive</button>
     </div>
     <div class="arow" id="a-done" hidden>
       <button id="b-again" class="big">Run demo again</button>
@@ -1406,7 +1406,7 @@ function render() {
   if (!driving) {
     A.dataset.k = 'idle';
     big.textContent = 'Catch the green';
-    sub.textContent = S.lights.length ? `${S.lights.length} light${S.lights.length === 1 ? '' : 's'} saved. Start a drive and get a speed that meets the next light on green.` : 'Tap Start driving and it loads the lights around you first. Or try the demo.';
+    sub.textContent = '';
     el('d-name').textContent = 'GreenWave'; el('d-dist').textContent = '';
     return;
   }
