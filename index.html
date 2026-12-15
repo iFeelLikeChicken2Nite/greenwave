@@ -43,10 +43,11 @@ input[type=range]{accent-color:var(--go);width:160px;min-height:44px}
 .note{color:var(--sub);font-size:15px;margin:6px 0}
 .row label.ckl{flex-direction:row;gap:10px;align-items:center;text-align:left}.ckl input{width:22px;height:22px;flex:none;margin:0}
 .carrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+#sheet select{font:inherit;font-size:16px;min-height:44px;padding:0 6px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
 .carrow select{font:inherit;font-size:16px;min-height:44px;padding:0 6px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:100%}
 .gw-dark{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
 .ver{font-size:12px;opacity:.7;text-align:center;margin:18px 0 4px}
-#app{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#app{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;transform:translate(var(--sx,0px),var(--sy,0px));transition:transform 2s}
 .views{position:relative;min-height:0}
 .view{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto;padding-top:env(safe-area-inset-top)}
 .view.on{display:flex}
@@ -122,7 +123,7 @@ nav button[aria-current=true]{color:var(--ink);box-shadow:inset 0 3px 0 var(--in
 .hold span{position:relative}
 .pass{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .pass small{grid-column:1/-1;color:var(--sub);font-size:14px;font-weight:600}
-.pass button{min-height:56px;padding:0 6px;line-height:1.15;text-align:center}
+.pass button{min-height:88px;font-size:20px;padding:0 6px;line-height:1.15;text-align:center}
 .cklist{font-size:19px}.cklist li{margin:12px 0}
 .repw{display:flex;flex-direction:column;gap:2px;margin:8px 0 12px}
 .repw label{display:flex;align-items:center;gap:12px;min-height:48px;font-size:18px;font-weight:600}
@@ -289,11 +290,9 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
     <div class="road"></div>
     <svg class="car" viewBox="0 0 40 26" aria-hidden="true"><rect x="1" y="2" width="38" height="22" rx="7" fill="var(--ink)"/><rect x="24" y="5" width="8" height="16" rx="2" fill="var(--bg)" opacity=".75"/><rect x="6" y="5" width="6" height="16" rx="2" fill="var(--bg)" opacity=".5"/></svg>
     <div id="s-lights"></div>
-    <p class="snote" id="s-note">Lights ahead show here</p>
   </div>
   <div class="dbtns" id="dbtns" hidden>
     <div class="pass" id="d-pass" hidden>
-      <small>Passenger: tap when the next light changes</small>
       <button id="b-g" class="tg">Turned green</button>
       <button id="b-y" class="ty">Turned yellow</button>
       <button id="b-r" class="tr">Turned red</button>
@@ -1056,6 +1055,7 @@ function evaluate0(world, fix, hdg, v, now, R, slow, tail) {
   const top = tr ? Math.min(lim, Math.max(3, tr.v * 1.15)) : lim, q = tr ? clamp((1 - tr.ratio) * 10, 0, 6) : 0;
   if (top < lim) vmin = Math.min(vmin, top * 0.75);
   const res = { first: f, chain, lim, limSrc, vmin, v, traffic: tr };
+  if (world === S && flashNow(f.L, now)) return { ...res, kind: 'flash' };
   if (!f.ok) return { ...res, kind: 'learn' };
   if (v < 1.5) return { ...res, kind: 'wait' };      // stopped or crawling: never say "speed up"
   if (f.ds < 30) return { ...res, kind: 'near' };
@@ -1206,6 +1206,28 @@ function ttWant(f, now) {
     else if (err.status === 429) TT.until = Date.now() + 600000;
   });
 }
+/* Flashing at night: many lights switch to flashing red or yellow late at night, which makes them a
+   stop sign (or a slow-down) in effect. L.fl = { s, e, by } with hours of the day [s, e). It's set
+   by hand on the light, or by itself after short stops late at night on 2 different nights. */
+const nightHour = t => { const h = new Date(t).getHours(); return h >= 22 || h < 6; };
+function flashNow(L, t) {
+  const f = L && L.fl; if (!f || f.s == null) return false;
+  const h = new Date(t).getHours();
+  return f.s <= f.e ? h >= f.s && h < f.e : h >= f.s || h < f.e;
+}
+function noteFlash(L, t) {
+  const day = new Date(t - 6 * 3600e3).toDateString();   // a night counts as one, across midnight
+  const ev = (L.flE = (L.flE || []).filter(e => Date.now() - e.t < 60 * 86400e3));
+  if (!ev.some(e => e.d === day)) ev.push({ t, d: day, h: new Date(t).getHours() });
+  if (L.fl && L.fl.by === 'you') return;
+  if (new Set(ev.map(e => e.d)).size >= 2) {
+    const nh = ev.map(e => (e.h + 6) % 24);   // hours counted from 6 PM, so the night doesn't wrap
+    const a = Math.min(...nh), b = Math.max(...nh);
+    L.fl = { s: (a - 6 + 24) % 24, e: (b + 1 - 6 + 24) % 24, by: 'auto' };
+    toast(`${L.name || 'A light'} seems to flash late at night. Tips there treat it as a stop sign then.`);
+  }
+  save();
+}
 /* Learn by itself: waiting at a light then pulling away = it went green
    (minus reaction time and cars ahead). Rolling through = it was green. */
 function learn(E, now) {
@@ -1226,13 +1248,15 @@ function learn(E, now) {
   if (E.v < 0.8) {
     if (!T.stopped) { T.stopped = true; T.stopT = now; }
     T.stopD = f.ds; T.moveT = 0;
-    if (f.ds < 60) { T.hadStop = true; if (!T.sRec) { T.sRec = true; if (S.set.auto) addObs(T.L, T.h, 'S', now, 0.5, 'auto'); } }
+    if (f.ds < 60) { T.hadStop = true; if (!T.sRec) { T.sRec = true; T.sT = now; } }   // saved when we leave: a left-turn wait isn't the light for straight ahead
   } else if (T.stopped) {
     if (!T.moveT && E.v >= 1.5) T.moveT = now;
     if (E.v >= 4) {
       const mv = T.moveT || now, wait = (mv - T.stopT) / 1000;
       if (T.stopD < 80) T.waited += wait;
-      if (S.set.auto && T.stopD < 60 && wait >= 3 && wait < 240) {
+      // A short stop late at night, first in line: the light may be flashing (a stop sign, in effect).
+      if (T.stopD < 25 && wait >= 1 && wait < 10 && nightHour(mv)) T.flashT = mv;
+      else if (S.set.auto && T.stopD < 60 && wait >= 3 && wait < 240) {
         // Save it when we leave the light: a right turn may have been a right on red, not a green.
         const cars = Math.max(0, Math.round((T.stopD - 4) / 7.5));
         T.pendG = { t: mv - (2 + 2 * cars) * 1000, w: cars ? 0.35 : 0.6 };
@@ -1245,14 +1269,21 @@ function finishTrack(T, E) {
   if (T.stopped && T.stopT && T.stopD < 80) T.waited += ((T.moveT || T.lastT || T.stopT) - T.stopT) / 1000;
   const hd = E && E.hdg != null && T.h != null ? ((E.hdg - T.h + 540) % 360) - 180 : 0;
   const right = T.turn === 'R' || (hd > 45 && hd < 135);
-  if (T.pendG && !(right && S.set.rtor)) addObs(T.L, T.h, 'G', T.pendG.t, T.pendG.w, 'auto');
+  // Left turns (and U-turns) often get their own arrow, so a wait in the left lane says nothing
+  // about the light for straight ahead. Don't learn from them.
+  const left = T.turn === 'L' || T.turn === 'U' || (hd < -45 && hd > -150) || Math.abs(hd) >= 150;
+  const fl = flashNow(T.L, T.lastT || Date.now());
+  if (T.flashT && !fl) noteFlash(T.L, T.flashT);
+  const learnOK = S.set.auto && !left && !fl && !T.flashT;
+  if (learnOK && T.sT) addObs(T.L, T.h, 'S', T.sT, 0.5, 'auto');
+  if (learnOK && T.pendG && !(right && S.set.rtor)) addObs(T.L, T.h, 'G', T.pendG.t, T.pendG.w, 'auto');
   if (T.minD >= 40) return;
   if (E && E.trip) {
     if (T.hadStop) E.trip.stops++; else E.trip.green++;
     E.trip.waited += T.waited;
     if (T.cf) { E.trip.known++; E.trip.skip += Math.max(0, T.cf.wait - T.waited); E.trip.net += T.cf.time - (T.minT - T.cf.t0) / 1000; }
   }
-  if (!T.hadStop && S.set.auto) addObs(T.L, T.h, 'P', T.minT, 0.5, 'auto');
+  if (!T.hadStop && S.set.auto && !left && !fl) addObs(T.L, T.h, 'P', T.minT, 0.5, 'auto');
 }
 
 /* ================= demo world ================= */
@@ -1469,6 +1500,7 @@ function render() {
       if (f.m && f.m.drift) act = 'Relearning';
       else { act = 'Learning'; if (f.m && f.m.conf === 'learn' && f.m.need) ss.push(`${f.m.need} more pass${f.m.need > 1 ? 'es' : ''} to learn it`); }
       break;
+    case 'flash': k = 'red'; ic = 'warn'; act = 'Flashing now'; b = 'Treat it as a stop sign'; ss.push('Flashing yellow: slow down, go with care'); break;
     case 'near': ic = 'light'; act = 'At the light'; b = 'Watch the light'; if (TS[f.turn]) ss.push(TS[f.turn]); break;
     case 'wait':
       ic = 'light'; act = 'Stopped'; b = 'Watch the light';
@@ -1526,7 +1558,6 @@ function render() {
     else if (i === 0 && (r.kind === 'near' || r.kind === 'wait') && c.st) st = c.st.green ? 'g' : 'r';
     return `<div class="sig ${st}" style="left:${x.toFixed(1)}%"><div class="head"><i></i><i></i><i></i></div><small>${i ? '' : esc(fmtDist(c.ds))}</small></div>`;
   }).join('');
-  el('s-note').hidden = ch.length > 0;
 }
 function voice() {
   if (!S.set.voice || !('speechSynthesis' in window)) return;
@@ -1623,9 +1654,17 @@ setInterval(() => {
     render();
   }
 }, 1000);
+// Ignore double taps: a light can't change twice within a second, or turn the same color again within 15 s.
+let lastTap = null;
+function dupTap(k) {
+  const t = Date.now(), d = lastTap ? t - lastTap.t : Infinity;
+  if (lastTap && (d < 1000 || (lastTap.k === k && d < 15000))) { toast('Double tap ignored.'); return true; }
+  lastTap = { k, t }; return false;
+}
 function passengerTap(k) {
   const f = live.res && live.res.first;
   if (!f || live.hdg == null) { toast('No light ahead to note.'); return; }
+  if (dupTap(k)) return;
   addObs(f.L, live.hdg, k, Date.now(), 1, 'tap');
   toast(`Noted: ${f.L.name || 'light'} turned ${({ G: 'green', R: 'yellow', X: 'red' })[k]}.`);
   if (navigator.vibrate) navigator.vibrate(30);
@@ -1899,6 +1938,8 @@ function mergeOsm(j, detail) {
 }
 // Only lights you added yourself can be renamed. Map lights keep their street names.
 function canName(lt) { return lt.src === 'me'; }
+const hourTxt = h => new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' });
+const hourOpts = v => Array.from({ length: 24 }, (_, h) => `<option value="${h}"${h === v ? ' selected' : ''}>${hourTxt(h)}</option>`).join('');
 function openSheet(id) {
   const lt = S.lights.find(l => l.id === id);
   if (!lt) { closeSheet(); return; }
@@ -1914,6 +1955,9 @@ function openSheet(id) {
     ${rows}
     <div class="row"><label for="sh-lim">Speed limit here (${u.n})<small>Yours wins. ${(lt.ms || []).length || lt.slim ? `Blank = ${lt.slim ? 'other drivers’ or the map’s' : 'the map’s'}.` : 'The map doesn’t have one here. Add it so tips use it.'}</small></label><input id="sh-lim" type="number" inputmode="numeric" placeholder="${(lt.ms || []).length ? spd(Math.min(...lt.ms.map(e => e.lim))) : ''}" value="${lt.lim ? spd(lt.lim) : ''}"></div>
     ${lt.slim ? `<p class="note">Other GreenWave drivers say ${spd(lt.slim.v)} ${u.n} here (${lt.slim.n} ${lt.slim.n === 1 ? 'person' : 'people'}).</p>` : ''}
+    <div class="row col"><label class="ckl"><input id="sh-fl" type="checkbox"${lt.fl ? ' checked' : ''}> Flashes late at night</label>
+      <small class="note">${lt.fl && lt.fl.by === 'auto' ? 'Noticed by itself from your short stops here at night. ' : ''}During these hours tips treat it as a stop sign and nothing is learned.</small>
+      ${lt.fl ? `<div class="minrow"><span>From</span><select id="sh-fls">${hourOpts(lt.fl.s)}</select><span>to</span><select id="sh-fle">${hourOpts(lt.fl.e)}</select></div>` : ''}</div>
     <div class="btnrow"><button class="big" data-act="watch">Watch this light</button><button class="ghost sm" data-act="del">Delete light</button>${SHARE_URL ? '<button class="ghost sm" data-act="rep">Report a problem</button>' : ''}</div>`;
   el('sheet').hidden = false;
 }
@@ -1948,6 +1992,8 @@ el('sheet').addEventListener('submit', e => {
 el('sheet').addEventListener('change', e => {
   const lt = S.lights.find(l => l.id === sheetId); if (!lt) return;
   if (e.target.id === 'sh-name' && canName(lt)) { lt.name = e.target.value.trim().slice(0, 60); lt.named = true; save(); syncSoon(); }
+  if (e.target.id === 'sh-fl') { if (e.target.checked) lt.fl = { s: 0, e: 5, by: 'you' }; else { delete lt.fl; delete lt.flE; } save(); openSheet(lt.id); return; }
+  if (e.target.id === 'sh-fls' || e.target.id === 'sh-fle') { lt.fl = { ...lt.fl, [e.target.id === 'sh-fls' ? 's' : 'e']: +e.target.value, by: 'you' }; save(); return; }
   if (e.target.id === 'sh-lim') { const v = +e.target.value; if (v > 0) lt.lim = v / U().k; else delete lt.lim; save(); syncSoon(); }
 });
 
@@ -1999,6 +2045,7 @@ function watchStat() {
 function watchTap(k) {
   const lt = S.lights.find(l => l.id === W.id); if (!lt) return;
   if (W.h == null) { toast('First tap the arrow for the way the cars go.'); return; }
+  if (dupTap(k)) return;
   const t = Date.now(), ap = addObs(lt, W.h, k, t, 1, 'tap');
   W.taps.push({ ap: ap.id, t, k }); W.last = { t, k };
   if (navigator.vibrate) navigator.vibrate(30);
@@ -2223,6 +2270,8 @@ el('s-inst').onclick = async () => {
   h.textContent = ios ? 'In Safari, tap the Share button (the square with an arrow), then “Add to Home Screen”.'
     : 'Open your browser’s menu (⋮), then tap “Install app” or “Add to Home screen”.';
 };
+// OLED care: nudge the whole screen by a pixel or two every minute so nothing sits on the same pixels for hours.
+setInterval(() => { const r = () => Math.round(Math.random() * 4 - 2) + 'px'; const a = document.getElementById('app'); a.style.setProperty('--sx', r()); a.style.setProperty('--sy', r()); }, 60000);
 let splashStop = false;
 // Random tips at the bottom of the loading screen.
 const TIPS = [
