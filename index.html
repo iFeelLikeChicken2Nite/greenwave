@@ -1727,12 +1727,13 @@ const reachTxt = m => S.set.units === 'mph' ? `${Math.round(m / 1609.344)} mi` :
 // Areas already loaded from OpenStreetMap: { lat, lon, r } in meters.
 function covered(p) {
   const A = S.areas || [];
-  if (A.length) return A.some(a => dist(a, p) < a.r - 3000);
+  // Load the next area once you're within about 4 miles of the edge (half the area if it's smaller).
+  if (A.length) return A.some(a => dist(a, p) < a.r - Math.min(6400, a.r / 2));
   return S.lights.some(l => dist(l, p) < 3000);   // from before areas were kept
 }
 function autoFind() {
   if (!pos || live.finding || covered(pos)) return;
-  if (live.findTry && Date.now() - live.findTry < 120000) return;   // failed or no signal: try again in 2 min
+  if (live.findTry && Date.now() - live.findTry < 15000) return;   // failed or no signal: try again in 15 s
   live.findTry = Date.now();
   toast('Loading traffic lights ahead…');
   findLights(true);
