@@ -1,0 +1,2095 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GreenWave</title>
+<meta name="claude:search" content="A phone app for drivers that learns the traffic lights in a town and tells you a speed that reaches the next light on green. Big colour-coded advice screen, speed bar, road strip of lights ahead, a map of lights, and a watch mode for timing a light by tapping. Also called a green wave or green light speed advisor.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenWave">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="leaflet.css" onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#14181b;--sub:#5b646a;--panel:#eef0ec;--line:#d7dbd4;--go:#0e9a48;--amb:#f2a900;--stop:#dc2f27;--idle:#8a9398;--road:#2b3135;--mark:#f4f4ef;--goF:#0b843b;--ambF:#f2a900;--redF:#c9261f}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1214;--ink:#f1f2ee;--sub:#9ba4a9;--panel:#1a1f22;--line:#2a3236;--go:#33d16c;--amb:#ffb81c;--stop:#ff5148;--idle:#5a646a;--road:#262c30;--mark:#e9e9e4;--goF:#127a3c;--ambF:#c98d00;--redF:#a8221c}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1214;--ink:#f1f2ee;--sub:#9ba4a9;--panel:#1a1f22;--line:#2a3236;--go:#33d16c;--amb:#ffb81c;--stop:#ff5148;--idle:#5a646a;--road:#262c30;--mark:#e9e9e4;--goF:#127a3c;--ambF:#c98d00;--redF:#a8221c}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Overpass,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+h1{font-size:34px;line-height:1.05;margin:8px 0 12px}
+h2{font-size:20px;margin:28px 0 6px}
+button,.filebtn{font:inherit;font-weight:700;cursor:pointer;border-radius:12px;min-height:48px;padding:0 18px;border:0;color:inherit;background:var(--panel);display:inline-flex;align-items:center;justify-content:center;gap:8px;user-select:none;-webkit-user-select:none}
+button:focus-visible,input:focus-visible,.filebtn:focus-within{outline:3px solid var(--amb);outline-offset:2px}
+.big{background:var(--ink);color:var(--bg);font-size:19px;min-height:58px;padding:0 26px}
+.ghost{background:transparent;border:2px solid currentColor}
+.sm{min-height:44px;font-size:15px;padding:0 14px}
+input[type=number],input[type=text],#sh-name{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:6.5em}
+input[type=range]{accent-color:var(--go);width:160px;min-height:44px}
+.sw{appearance:none;-webkit-appearance:none;width:54px;height:32px;border-radius:16px;background:var(--line);position:relative;cursor:pointer;flex:none;margin:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
+.sw:checked{background:var(--go)}.sw:checked::after{left:25px}
+.note{color:var(--sub);font-size:15px;margin:6px 0}
+#app{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
+.views{position:relative;min-height:0}
+.view{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto;padding-top:env(safe-area-inset-top)}
+.view.on{display:flex}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border-radius:0;color:var(--sub);font-size:15px;min-height:54px}
+nav button[aria-current=true]{color:var(--ink);box-shadow:inset 0 3px 0 var(--ink)}
+/* drive */
+.dhead{display:flex;align-items:center;gap:12px;padding:12px 16px 10px}
+.dn{flex:1;display:flex;flex-direction:column}
+#d-name{font-size:21px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#d-dist{color:var(--sub);font-weight:600;min-height:1.3em}
+.pill{font-size:13px;font-weight:700;padding:6px 10px;border-radius:99px;background:var(--panel);color:var(--sub);white-space:nowrap}
+.adv{flex:1 0 auto;min-height:250px;display:flex;flex-direction:column;justify-content:center;padding:20px max(20px,env(safe-area-inset-left)) 24px;background:var(--panel);color:var(--ink);transition:background-color .3s}
+#a-big{font-weight:800;font-size:clamp(46px,15vw,104px);line-height:1;letter-spacing:-.02em}
+#a-sub{font-size:19px;font-weight:600;margin-top:12px;max-width:36ch}
+.mini{flex-basis:100%;margin:2px 0 0;font-weight:600}
+.adv[data-k] .mini{color:inherit;opacity:.75}
+/* ---- driving: built to be read in a quick glance ---- */
+.atop{display:flex;align-items:center;gap:14px;font-size:clamp(26px,7.6vw,40px);font-weight:800;line-height:1.05}
+.ico{width:1.7em;height:1.7em;flex:none;display:inline-flex}.ico svg{width:100%;height:100%}
+.abig{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+#a-unit{font-size:clamp(24px,7vw,40px);font-weight:800}
+#app.driving .adv{justify-content:center;gap:6px;padding-top:16px;padding-bottom:18px}
+#app.driving #a-big{font-size:clamp(48px,13vw,86px);line-height:1.02;letter-spacing:-.01em}
+#app.driving #a-big.num{font-size:clamp(120px,44vw,240px);line-height:.88;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#app.driving #a-sub{font-size:clamp(21px,6vw,30px);font-weight:700;margin-top:6px;line-height:1.2}
+.alt{display:inline-flex;flex-direction:column;align-self:center;border:3px solid currentColor;border-radius:14px;padding:4px 12px 6px;font-weight:800;line-height:1.1;margin-left:4px}
+.alt b{font-size:clamp(26px,8.5vw,40px);font-variant-numeric:tabular-nums}.alt small{font-size:16px;font-weight:800}
+.alt.over b{font-size:clamp(20px,6vw,28px)}
+/* countdown: its own big line, the seconds inside a ring that empties as time runs out */
+.atime{display:flex;align-items:center;gap:14px;margin-top:10px}
+.ring{position:relative;flex:none;width:clamp(84px,26vw,120px);aspect-ratio:1}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1) rotate(-90deg)}   /* starts at 12 o'clock, runs counterclockwise */
+.ring circle{fill:none;stroke:currentColor;stroke-width:9}
+.ring .rt{opacity:.22}
+.ring .rf{stroke-linecap:round;stroke-dasharray:276.5;transition:stroke-dashoffset 1s linear}
+.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(38px,12vw,56px);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tl{display:flex;flex-direction:column;font-size:clamp(22px,6.5vw,30px);font-weight:800;line-height:1.12}
+#app.driving nav{display:none}
+#app.driving .dhead{padding:8px 16px 6px}
+#app.driving #d-name,#app.driving #d-dist{display:none}
+#app.driving .dn{display:none}
+#app.driving .dhead{justify-content:flex-end}
+.pill.warn{background:var(--amb);color:#14181b}
+/* fills that keep big text readable in sunlight */
+.adv[data-k=go]{background:var(--goF);color:#fff}
+.adv[data-k=adj]{background:var(--ambF);color:#14181b}
+.adv[data-k=red]{background:var(--redF);color:#fff}
+/* night: black screen, coloured words (no glare) */
+:root[data-theme=dark] #app.driving{--bg:#000;--panel:#121516;--line:#22282b}
+:root[data-theme=dark] #app.driving .adv{background:#000;border-top:8px solid var(--idle)}
+:root[data-theme=dark] #app.driving .adv[data-k=go]{color:var(--go);border-color:var(--go)}
+:root[data-theme=dark] #app.driving .adv[data-k=adj]{color:var(--amb);border-color:var(--amb)}
+:root[data-theme=dark] #app.driving .adv[data-k=red]{color:var(--stop);border-color:var(--stop)}
+:root[data-theme=dark] #app.driving .adv[data-k=idle]{color:#c9cfd2}
+:root[data-theme=dark] #app.driving #a-sub{color:#e4e7e3}
+:root[data-theme=dark] #app.driving .demo{background:#15191b;color:#e4e7e3;border-bottom:1px solid #22282b}
+:root[data-theme=dark] #app.driving .demo button{background:#2a3134;color:#f1f2ee}
+/* speed: you vs. the limit */
+.sign{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;color:#000;border:3px solid #000;border-radius:8px;width:62px;padding:3px 0 2px;line-height:1;box-shadow:0 0 0 2px #fff}
+.sign small{font-size:9.5px;font-weight:800;text-align:center;letter-spacing:.02em;line-height:1.05;color:#000}
+.sign b{font-size:30px;font-weight:800;margin-top:2px}
+.sign.eu{width:62px;height:62px;border-radius:50%;border:7px solid #d4201a;box-shadow:none;padding:0}
+.sign.eu small{display:none}.sign.eu b{margin:0;font-size:24px}
+:root[data-theme=dark] .sign{filter:brightness(.85)}
+/* hold to end */
+.dbtns .hold{grid-column:1/-1;position:relative;overflow:hidden;min-height:60px;font-size:19px;border:2px solid var(--line);-webkit-touch-callout:none;touch-action:manipulation}
+.hold::before{content:"";position:absolute;inset:0;background:var(--stop);transform:scaleX(0);transform-origin:left;opacity:.35}
+.hold.ing::before{transform:scaleX(1);transition:transform 1s linear}
+.hold span{position:relative}
+.pass{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.pass small{grid-column:1/-1;color:var(--sub);font-size:14px;font-weight:600}
+.pass button{min-height:56px}
+.cklist{font-size:19px}.cklist li{margin:12px 0}
+.repw{display:flex;flex-direction:column;gap:2px;margin:8px 0 12px}
+.repw label{display:flex;align-items:center;gap:12px;min-height:48px;font-size:18px;font-weight:600}
+.repw input{width:22px;height:22px;accent-color:var(--go);flex:none}
+#rep-note{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.arow{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+#hero{width:100%;max-width:520px;height:auto;margin:0 0 14px}
+.gauge{display:flex;align-items:center;gap:18px;padding:14px 20px 4px}
+.track{flex:1;position:relative;height:30px;border-radius:15px;background:var(--panel);border:1px solid var(--line)}
+.band{position:absolute;top:0;bottom:0;background:var(--go);border-radius:15px;transition:left .4s,width .4s}
+.lim{position:absolute;top:-6px;bottom:-6px;width:4px;margin-left:-2px;background:var(--stop);border-radius:2px}
+.needle{position:absolute;top:-9px;bottom:-9px;width:12px;margin-left:-6px;border-radius:6px;background:var(--ink);box-shadow:0 0 0 3px var(--bg);transition:left .4s}
+.strip{position:relative;height:118px;margin:4px 16px 0;flex:none}
+.road{position:absolute;left:0;right:0;top:58px;height:16px;background:var(--road);border-radius:8px}
+.road::after{content:"";position:absolute;left:12px;right:12px;top:7px;height:2px;background:repeating-linear-gradient(90deg,var(--mark) 0 14px,transparent 14px 28px)}
+.car{position:absolute;left:0;top:53px;width:40px;height:26px}
+.sig{position:absolute;top:0;bottom:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+.head{width:28px;padding:3px;border-radius:8px;background:#14181b;display:grid;gap:3px;box-shadow:0 0 0 2px var(--bg)}
+.head i{display:block;width:22px;height:22px;border-radius:50%;background:#3a4246}
+.sig.g .head i:nth-child(3){background:#35e07f}
+.sig.y .head i:nth-child(2){background:#ffc21a}
+.sig.r .head i:nth-child(1){background:#ff4b40}
+.sig.u .head{opacity:.45}
+.sig small{font-size:18px;font-weight:800;color:var(--ink);white-space:nowrap}
+.snote{position:absolute;left:52px;top:28px;margin:0;color:var(--sub);font-size:14px;font-weight:600}
+.dbtns{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:10px 16px max(14px,env(safe-area-inset-bottom))}
+.tg{background:var(--go);color:#fff}.ty{background:var(--amb);color:#14181b}
+.demo{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 16px;background:var(--ink);color:var(--bg);font-weight:700}
+.demo label{display:flex;align-items:center;gap:8px;min-height:44px}
+.demo button{min-height:40px;background:var(--bg);color:var(--ink)}
+/* map */
+#map,#wmap{position:absolute;inset:0;background:var(--panel)}
+.leaflet-container{font:inherit}
+.mbar{position:absolute;left:12px;right:12px;bottom:12px;z-index:1000;display:flex;flex-wrap:wrap;gap:8px}
+.mbar button{background:var(--bg);color:var(--ink);box-shadow:0 2px 12px rgba(0,0,0,.28)}
+.mbar .pri{background:var(--ink);color:var(--bg)}
+.mstat{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:12px;right:12px;z-index:1000;margin:0;display:flex;justify-content:center}
+.mstat span{background:var(--bg);color:var(--ink);font-weight:700;font-size:15px;padding:8px 14px;border-radius:99px;box-shadow:0 2px 12px rgba(0,0,0,.25);text-align:center}
+.cross{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border:3px solid var(--stop);border-radius:50%;z-index:999;pointer-events:none}
+.cross::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--stop)}
+.nomap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--sub);font-weight:600}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:80%;overflow-y:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:16px 16px 24px;z-index:1100;box-shadow:0 -6px 30px rgba(0,0,0,.3)}
+.sh-top{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+#sh-name{flex:1;width:auto;font-weight:700}
+.aprow{display:flex;align-items:center;gap:12px;padding:12px 0 6px;border-top:1px solid var(--line)}
+.apt{flex:1;display:flex;flex-direction:column}.apt span{color:var(--sub);font-size:15px}
+.ar{display:inline-flex;width:40px;height:40px;border-radius:50%;background:var(--panel);align-items:center;justify-content:center;flex:none}
+.apbtns,.btnrow{display:flex;flex-wrap:wrap;gap:8px;padding:6px 0 8px}
+.gores{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.gores button{justify-content:flex-start;text-align:left;flex-direction:column;align-items:flex-start;gap:0;padding:8px 14px;min-height:52px}
+.gores small{color:var(--sub);font-weight:600}
+input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);flex:1;width:auto}
+.man{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:6px 0 12px}
+.man label{display:flex;align-items:center;gap:6px;font-weight:600}
+.man input{width:5em}
+/* watch */
+.whead{display:flex;align-items:center;gap:12px;padding:12px 16px}
+.whead b{flex:1;font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wmapbox{position:relative;height:38vh;min-height:230px;flex:none}
+.rose{position:absolute;inset:0;z-index:1000;pointer-events:none;--r:min(15vh,34vw)}
+.rose button{pointer-events:auto;position:absolute;left:50%;top:50%;width:48px;height:48px;min-height:0;margin:-24px;padding:0;border-radius:50%;background:var(--bg);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.3);transform:rotate(var(--p)) translateY(calc(-1 * var(--r))) rotate(calc(-1 * var(--p)))}
+.rose button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.rose button.known::after{content:"";position:absolute;top:2px;right:2px;width:11px;height:11px;border-radius:50%;background:var(--go);box-shadow:0 0 0 2px var(--bg)}
+.whint{margin:10px 16px 0;font-weight:600}
+.wbtns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:12px 16px}
+.wbtns button{min-height:86px;font-size:20px}
+.wstat{display:flex;gap:16px;align-items:center;padding:0 16px 16px}
+.wstat>div:last-child{flex:1;display:flex;flex-direction:column;gap:4px}
+#w-since{font-weight:800;font-size:20px}
+.wempty{padding:24px 16px}
+/* settings */
+.set{padding:8px 16px 32px;max-width:680px;width:100%}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row label{font-weight:600;display:flex;flex-direction:column}
+.row small{color:var(--sub);font-weight:600;font-size:14px}
+.row.col{flex-direction:column;align-items:stretch;gap:8px}
+.keyrow{display:flex;gap:8px}.keyrow input{flex:1;width:auto;min-width:0}
+.seg{display:flex;border-radius:10px;overflow:hidden;border:1px solid var(--line);flex:none}
+.seg button{border-radius:0;background:transparent;min-height:44px;padding:0 13px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg2 button{flex:1;font-size:17px}
+.minrow{display:flex;align-items:center;gap:10px;font-weight:600}
+.minrow input[type=number]{width:5em}.minrow input[type=range]{flex:1;width:auto;min-width:0}.minrow b{min-width:3em;text-align:right}
+/* "coming soon": the sharing options sit behind yellow caution tape (an X) until a server is set up */
+.tape{position:relative}
+.tp,.tape .cs{display:none}
+.tape.on{overflow:hidden}
+.tape.on > .row{opacity:.35;pointer-events:none}
+.tape.on .tp{display:flex;justify-content:center;align-items:center;position:absolute;left:-15%;width:130%;top:calc(50% - 17px);height:34px;z-index:2;pointer-events:none;background:#ffd400;color:#111;border-top:2px solid #111;border-bottom:2px solid #111;font-size:14px;font-weight:900;letter-spacing:.18em;white-space:nowrap;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.tape .tp::before{content:"UNDER CONSTRUCTION \00a0\25C6\00a0 UNDER CONSTRUCTION \00a0\25C6\00a0 UNDER CONSTRUCTION";flex:none}
+.tape .tp1{transform:rotate(-18deg);z-index:3}.tape .tp2{transform:rotate(18deg)}
+.tape.on .cs{display:block;position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.how{padding-left:22px;margin:6px 0}.how li{margin:6px 0}
+/* intro */
+.intro{position:fixed;inset:0;z-index:3000;background:var(--bg);overflow-y:auto;padding:max(24px,env(safe-area-inset-top)) 20px 32px}
+.intro>div{max-width:560px;margin:0 auto}
+.intro ol{padding-left:22px;font-size:18px}.intro li{margin:10px 0}
+.lead{font-size:19px;font-weight:600}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:4000;margin:0 auto;max-width:480px;background:var(--ink);color:var(--bg);padding:14px 16px;border-radius:12px;font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (min-width:760px){.adv{padding-left:40px}}
+@media (orientation:landscape) and (max-height:600px){
+  #v-drive.on{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;grid-template-areas:"adv head" "adv demo" "adv gauge" "adv strip" "adv btns"}
+  .demo{padding:4px 16px;gap:2px 14px}.demo>span:first-child{display:none}.demo button{min-height:36px}
+  .gauge{padding-top:8px}.strip{height:100px}
+  .adv{grid-area:adv;min-height:0;padding:14px max(20px,env(safe-area-inset-left)) 14px}
+  .dhead{grid-area:head;padding-top:10px}.demo{grid-area:demo}.gauge{grid-area:gauge}.strip{grid-area:strip}.dbtns{grid-area:btns;align-self:end;padding-bottom:10px}
+  #a-big{font-size:clamp(40px,17vh,96px)}#a-sub{font-size:17px}
+  #app.driving #a-big{font-size:clamp(38px,13vh,72px)}
+  #app.driving #a-big.num{font-size:clamp(90px,40vh,210px)}
+  #app.driving #a-sub{font-size:clamp(18px,6vh,26px)}
+  .atime{margin-top:6px}.ring{width:clamp(64px,22vh,100px)}.ring b{font-size:clamp(28px,10vh,46px)}.tl{font-size:clamp(18px,5.5vh,26px)}
+  .atop{font-size:clamp(22px,8vh,36px)}
+  .gauge{padding-top:6px}.strip{height:96px}.dbtns .hold{min-height:52px}
+  #hero{max-height:30vh;width:auto}
+  nav button{min-height:44px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="views">
+
+<section class="view on" id="v-drive" aria-label="Drive">
+  <div class="dhead">
+    <div class="dn"><b id="d-name">GreenWave</b><span id="d-dist"></span></div>
+    <span id="d-gps" class="pill">GPS off</span>
+  </div>
+  <div class="demo" id="demo" hidden>
+    <span>Demo drive</span>
+    <label><input type="checkbox" id="dm-f" class="sw" checked> Follow tips</label>
+    <span>Stops: <b id="dm-s">0</b></span>
+    <button id="dm-x" class="sm">Exit demo</button>
+  </div>
+  <div class="adv" id="adv" data-k="idle">
+    <svg id="hero" viewBox="0 0 360 130" aria-hidden="true">
+      <path d="M0 130 L162 46 L198 46 L360 130Z" fill="var(--road)"/>
+      <path d="M180 52 L180 62 M180 72 L180 86 M180 98 L180 116" stroke="var(--mark)" stroke-width="3" stroke-linecap="round"/>
+      <g fill="#14181b"><rect x="150" y="2" width="22" height="58" rx="6"/><rect x="185" y="14" width="15" height="40" rx="4"/><rect x="206" y="22" width="10" height="27" rx="3"/><rect x="221" y="28" width="7" height="18" rx="2"/></g>
+      <g fill="#3a4246"><circle cx="161" cy="13" r="7"/><circle cx="161" cy="31" r="7"/><circle cx="192.5" cy="21.5" r="4.8"/><circle cx="192.5" cy="34" r="4.8"/><circle cx="211" cy="27" r="3.2"/><circle cx="211" cy="35.5" r="3.2"/><circle cx="224.5" cy="31.5" r="2.1"/><circle cx="224.5" cy="37" r="2.1"/></g>
+      <g fill="#35e07f"><circle cx="161" cy="49" r="7"/><circle cx="192.5" cy="46.5" r="4.8"/><circle cx="211" cy="44" r="3.2"/><circle cx="224.5" cy="42.5" r="2.1"/></g>
+    </svg>
+    <div class="atop" id="a-top" hidden><span class="ico" id="a-ico" aria-hidden="true"></span><span id="a-act"></span></div>
+    <div class="abig"><span id="a-big">Catch the green</span><span id="a-unit"></span><span class="alt" id="a-alt" hidden><b id="a-altn"></b><small id="a-altl"></small></span></div>
+    <div class="atime" id="a-time" hidden><div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rt" cx="50" cy="50" r="44"/><circle class="rf" id="a-rf" cx="50" cy="50" r="44"/></svg><b id="a-tn"></b></div><div class="tl"><span id="a-ts">seconds</span><span id="a-tl"></span></div></div>
+    <div id="a-sub">Loading…</div>
+    <div class="arow" id="a-start">
+      <button id="b-start" class="big">Start driving</button>
+      <button id="b-demo" class="ghost">Try a demo drive</button>
+      <p class="note mini">Phone in a mount. Volume up. Set a route first if you want one.</p>
+    </div>
+    <div class="arow" id="a-done" hidden>
+      <button id="b-again" class="big">Run demo again</button>
+      <button id="b-done" class="ghost">Done</button>
+    </div>
+  </div>
+  <div class="gauge" id="gauge" hidden>
+    <div class="track" aria-hidden="true"><div class="band" id="g-band"></div><div class="lim" id="g-lim"></div><div class="needle" id="g-needle"></div></div>
+    <div class="sign" id="g-sign" aria-label="Speed limit"><small>SPEED<br>LIMIT</small><b id="g-limn">35</b></div>
+  </div>
+  <div class="strip" id="strip" hidden>
+    <div class="road"></div>
+    <svg class="car" viewBox="0 0 40 26" aria-hidden="true"><rect x="1" y="2" width="38" height="22" rx="7" fill="var(--ink)"/><rect x="24" y="5" width="8" height="16" rx="2" fill="var(--bg)" opacity=".75"/><rect x="6" y="5" width="6" height="16" rx="2" fill="var(--bg)" opacity=".5"/></svg>
+    <div id="s-lights"></div>
+    <p class="snote" id="s-note">Lights ahead show here</p>
+  </div>
+  <div class="dbtns" id="dbtns" hidden>
+    <div class="pass" id="d-pass" hidden>
+      <small>Passenger: tap when the next light changes</small>
+      <button id="b-g" class="tg">Turned green</button>
+      <button id="b-y" class="ty">Turned yellow</button>
+    </div>
+    <button id="b-stop" class="hold"><span>Hold to end drive</span></button>
+  </div>
+</section>
+
+<section class="view" id="v-map" aria-label="Map">
+  <div id="map"></div>
+  <div class="cross" id="cross" hidden></div>
+  <p class="mstat"><span id="m-stat">Map</span></p>
+  <div class="mbar">
+    <button id="m-go" class="pri">Go to…</button>
+    <button id="m-end" hidden>End route</button>
+    <button id="m-find">Find lights</button>
+    <button id="m-add">Add a light</button>
+    <button id="m-addx" hidden>Cancel</button>
+    <button id="m-me">Me</button>
+  </div>
+  <div class="sheet" id="sheet" hidden></div>
+  <form class="sheet" id="gop" hidden>
+    <div class="sh-top"><input id="go-q" type="search" enterkeyhint="search" placeholder="Where to? A place or address" aria-label="Where to"><button type="submit" class="sm">Search</button></div>
+    <div id="go-res" class="gores"></div>
+    <p class="note">Or press and hold a spot on the map. The route shows which lights you’ll pass and where you turn.</p>
+    <button type="button" class="ghost sm" id="go-x">Close</button>
+  </form>
+  <div class="sheet" id="pick" hidden>
+    <p class="lead" style="margin:0 0 8px">This spot</p>
+    <div class="btnrow"><button class="big" id="pk-go">Go here</button><button class="ghost sm" id="pk-add">Add a light here</button><button class="ghost sm" id="pk-x">Cancel</button></div>
+  </div>
+</section>
+
+<section class="view" id="v-watch" aria-label="Watch a light">
+  <div class="whead"><b id="w-name">Watch a light</b><button id="w-pick" class="ghost sm">Pick on map</button></div>
+  <div id="w-body">
+    <div class="wmapbox"><div id="wmap"></div><div class="rose" id="rose"></div></div>
+    <p class="whint" id="w-hint">1. Tap the arrow for the way cars drive toward this light.</p>
+    <div class="wbtns"><button id="w-g" class="tg">Turned green</button><button id="w-y" class="ty">Turned yellow</button></div>
+    <div class="wstat"><div id="w-wheel"></div><div><div id="w-since">Wait for a change</div><div id="w-model" class="note">2. Tap each time it changes, for 2 or 3 rounds.</div><div><button id="w-undo" class="ghost sm">Undo last tap</button></div></div></div>
+  </div>
+  <div class="wempty" id="w-empty" hidden>
+    <p class="lead">Pick a light first.</p>
+    <p class="note">Open the Map tab, tap a light, then tap “Watch this light”. Best done as a passenger, or parked where you can see it.</p>
+  </div>
+</section>
+
+<section class="view" id="v-set" aria-label="Settings">
+  <div class="set">
+    <h1>Settings</h1>
+    <div class="row"><label>Units</label><div class="seg" id="s-units"><button data-v="mph">mph</button><button data-v="kmh">km/h</button></div></div>
+    <div class="row col"><label for="s-mina">Slowest speed I’ll drive<small>Tips never ask you to go slower than either of these. Where the limit is at or under your number, only the % is used.</small></label>
+      <div class="minrow"><span>At least</span><input id="s-mina" type="number" inputmode="numeric" min="0" max="80" placeholder="Off" aria-label="Slowest speed"><span id="s-minu">mph</span></div>
+      <div class="minrow"><span>and</span><input id="s-min" type="range" min="40" max="95" step="5" aria-label="Percent of the speed limit"><b id="s-minp">80%</b><span>of the limit</span></div>
+      <small id="s-minv"></small></div>
+    <div class="row"><label for="s-voice">Say tips out loud</label><input id="s-voice" type="checkbox" class="sw"></div>
+    <div class="row"><label for="s-auto">Learn lights as I drive</label><input id="s-auto" type="checkbox" class="sw"></div>
+    <div class="row col"><label>While approaching yellows<small id="s-yelv"></small></label><div class="seg seg2" id="s-yel" role="group" aria-label="While approaching yellows"><button data-v="chill">Chill</button><button data-v="aggr">Aggressive</button></div></div>
+    <div class="row"><label for="s-alt">Show the faster option<small>Next to the tip, also shows how fast you’d need to go to make an earlier green. Never a number over the limit: if it would take more, it says so.</small></label><input id="s-alt" type="checkbox" class="sw"></div>
+    <div class="row"><label for="s-rtor">Right on red is OK where I drive<small>With a route: it tells you when a right on red beats waiting. Only where legal and no sign says no. Always stop fully first.</small></label><input id="s-rtor" type="checkbox" class="sw"></div>
+    <div class="row"><label for="s-side">Use side streets when quicker<small>With a route: compares up to 3 ways, counts the time you’d likely sit at red lights, and takes the quickest. It may go through neighborhoods.</small></label><input id="s-side" type="checkbox" class="sw"></div>
+    <div class="row"><label for="s-tsense">Notice slow traffic I’m in<small>If you can’t get near the limit, tips use the speed traffic allows and leave time for the queue at the light</small></label><input id="s-tsense" type="checkbox" class="sw"></div>
+    <div class="row col"><label for="s-tt">Live traffic ahead (optional)<small>Paste a free TomTom key to see slowdowns before you reach them. Get one at developer.tomtom.com. Your spot near the next light is sent to TomTom.</small></label>
+      <div class="keyrow"><input id="s-tt" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="TomTom API key"><button id="s-ttc" class="ghost sm">Check</button></div><small id="s-ttv" aria-live="polite"></small></div>
+    <div class="row"><label for="s-pass">Passenger buttons on the drive screen<small>“Turned green” and “Turned yellow”, for a passenger to tap. Off keeps the screen simple.</small></label><input id="s-pass" type="checkbox" class="sw"></div>
+    <div class="row"><label for="s-awake">Keep the screen on<small>While driving or watching a light</small></label><input id="s-awake" type="checkbox" class="sw"></div>
+    <div class="row"><label>Look<small>Auto: dark at night and on very cloudy days</small></label><div class="seg" id="s-theme"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
+    <h2>Share with other drivers</h2>
+    <div class="tape" id="s-tape">
+      <div class="tp tp1" aria-hidden="true"></div><div class="tp tp2" aria-hidden="true"></div>
+      <p class="cs">Coming soon</p>
+    <div class="row"><label for="s-share">Share with other GreenWave drivers<small id="s-shv"></small></label><input id="s-share" type="checkbox" class="sw"></div>
+    <div class="row"><label for="s-together">Drive together<small>When another GreenWave driver is right behind you, a tip may ask you to go a little faster (never over the limit) so they make the green too. While you drive, your spot goes to the server every 2 seconds. Nobody is shown where you are. Keep a safe gap.</small></label><input id="s-together" type="checkbox" class="sw"></div>
+    </div>
+    <div class="btnrow" id="s-reprow"><button id="s-rep" class="ghost sm">Report a problem</button></div>
+    <h2>Your lights</h2>
+    <p class="note" id="s-count"></p>
+    <div class="btnrow"><button id="s-backup" class="ghost sm">Save a backup file</button><label class="filebtn ghost sm">Load a backup<input id="s-restore" type="file" accept="application/json,.json" hidden></label><button id="s-wipe" class="ghost sm">Delete everything</button></div>
+    <h2>How it works</h2>
+    <ol class="how">
+      <li>Map tab: tap “Find lights in town”. It loads every traffic light near you from OpenStreetMap.</li>
+      <li>Drive as normal. When you wait at a light and pull away, the app notes when it went green. When you sail through, it notes that too.</li>
+      <li>Faster: on the Watch tab, tap each time a light changes for 2 or 3 rounds. Then it knows that light right away.</li>
+      <li>Once it knows a light, the Drive screen shows a speed that gets you there on green. It aims for the limit when that works, and never goes over it. It reads limits from the map when it can.</li>
+      <li>Lights on the same street often share a rhythm. Once it knows one, nearby lights learn faster.</li>
+      <li>It checks itself. If a light starts getting it wrong, it stops giving tips there and relearns.</li>
+      <li>Slow traffic: if you can’t get near the limit, tips stick to speeds traffic allows and leave time for the queue to clear. With a free TomTom key it can see slowdowns before you reach them.</li>
+      <li>With sharing on, a light it hasn’t learned yet can use timing other GreenWave drivers learned. It checks that timing against what you see, and drops it if it’s wrong for you.</li>
+      <li>Works best on lights with a steady rhythm. Lights that react to cars, or change plans by time of day, take longer and may stay “Learning”.</li>
+    </ol>
+    <h2>Safety</h2>
+    <p>Use a phone mount. Don’t touch the phone while you drive. Tips are guesses. The real light, the speed limit and the road always come first.</p>
+    <p class="note">Map data © OpenStreetMap contributors. Map tiles © CARTO. Weather for the Auto look from Open-Meteo. Search by Photon, routes by OSRM, live traffic (if you add a key) by TomTom.</p>
+  </div>
+</section>
+
+</div>
+<nav aria-label="Main">
+  <button data-v="drive" aria-current="true">Drive</button>
+  <button data-v="map">Map</button>
+  <button data-v="watch">Watch</button>
+  <button data-v="set">Settings</button>
+</nav>
+</div>
+
+<div class="intro" id="intro" hidden>
+  <div>
+    <svg viewBox="0 0 360 130" style="width:100%;height:auto" aria-hidden="true"><use href="#hero"/></svg>
+    <h1>GreenWave</h1>
+    <p class="lead">It learns the traffic lights in your town. Then it tells you a speed that gets you to the next light on green.</p>
+    <ol>
+      <li>Put your phone in a mount. Don’t touch it while you drive. It speaks each tip, and the screen is made to read in one quick look.</li>
+      <li>It learns by itself as you drive. A passenger can tap to help.</li>
+      <li>It’s a good guess, not a promise. The real light, the speed limit and the road always come first.</li>
+    </ol>
+    <button id="i-ok" class="big">I understand</button>
+  </div>
+</div>
+<div class="intro" id="ck" hidden>
+  <div>
+    <h1>Before you go</h1>
+    <ol class="cklist">
+      <li><b>Mount the phone</b> where you can see it with a quick look, not in your lap.</li>
+      <li><b>Turn the volume up.</b> It says each tip out loud, so you rarely need to look.</li>
+      <li><b>Set a route now</b> if you want one (Map tab). Menus hide while you drive.</li>
+      <li><b>To end a drive,</b> press and hold the End button. Best done when stopped.</li>
+      <li><b>The real light comes first.</b> Go only on green, even if the app says it should be green.</li>
+    </ol>
+    <div class="arow"><button id="ck-go" class="big">Start driving</button><button id="ck-x" class="ghost">Not now</button></div>
+  </div>
+</div>
+<div class="intro" id="rep" hidden>
+  <div>
+    <h1>Report a problem</h1>
+    <p class="lead" id="rep-where"></p>
+    <div class="repw" role="radiogroup" aria-label="What’s wrong">
+      <label><input type="radio" name="rw" value="lim" checked> Wrong speed limits from other drivers</label>
+      <label><input type="radio" name="rw" value="name"> Wrong or rude light names</label>
+      <label><input type="radio" name="rw" value="timing"> Tips here are often wrong</label>
+      <label><input type="radio" name="rw" value="gone"> Lights missing, or added where there are none</label>
+      <label><input type="radio" name="rw" value="other"> Something else</label>
+    </div>
+    <textarea id="rep-note" rows="4" maxlength="500" placeholder="What did you see? (optional)"></textarea>
+    <p class="note">Tip: a speed limit you set for a light yourself (Map tab, tap the light) always wins on your phone.</p>
+    <div class="arow"><button id="rep-go" class="big">Send</button><button id="rep-x" class="ghost">Cancel</button></div>
+  </div>
+</div>
+<p class="toast" id="toast" role="status" hidden></p>
+
+<script src="config.js"></script>
+<script src="leaflet.js"></script>
+<script>window.L||document.write('<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>')</script>
+<script>
+{
+'use strict';
+/* ================= basics ================= */
+const el = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const D2R = Math.PI / 180, DAY = 864e5, TAU = 2 * Math.PI;
+const rid = p => p + Math.random().toString(36).slice(2, 9);
+
+/* ================= storage ================= */
+const KEY = 'greenwave.v1';
+const usLike = /^(en-(US|GB|LR)|my)/i.test(navigator.language || 'en-US');
+function defaults() {
+  return { lights: [], obs: {}, set: { units: usLike ? 'mph' : 'kmh', lim: autoLim(usLike ? 'mph' : 'kmh'), minPct: 65, minAbs: 0, alt: false, voice: true, auto: true, awake: true, push: false, pass: false, ck: false, share: false, together: false, sidestreets: false, tsense: true, ttKey: '', rtor: /^en-(US|CA)/i.test(navigator.language || 'en-US'), theme: 'auto', intro: false } };
+}
+// Used only for the tips where the map has no speed limit (no sign is shown then): 30 mph or 50 km/h.
+function autoLim(units) { return units === 'mph' ? 30 * 0.44704 : 50 / 3.6; }
+function load() {
+  try {
+    const j = JSON.parse(localStorage.getItem(KEY));
+    if (j && Array.isArray(j.lights)) { j.obs = j.obs || {}; j.set = { ...defaults().set, ...j.set }; j.set.lim = autoLim(j.set.units); delete j.set.ending; return j; }
+  } catch (e) {}
+  return defaults();
+}
+let S = load();
+let saveT = 0;
+function save() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Could not save. Phone storage may be full.'); } }, 300);
+}
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+
+/* ================= geo ================= */
+function dist(a, b) {
+  const x = (b.lon - a.lon) * D2R * Math.cos((a.lat + b.lat) / 2 * D2R);
+  const y = (b.lat - a.lat) * D2R;
+  return Math.hypot(x, y) * 6371000;
+}
+function bearing(a, b) {
+  const x = (b.lon - a.lon) * Math.cos((a.lat + b.lat) / 2 * D2R), y = b.lat - a.lat;
+  return (Math.atan2(x, y) / D2R + 360) % 360;
+}
+const angDiff = (a, b) => Math.abs((((a - b) % 360) + 540) % 360 - 180);
+const sod = t => { const d = new Date(t); return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() + d.getMilliseconds() / 1000; };
+const DIRS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
+const dirWord = h => DIRS[Math.round(h / 45) % 8];
+const arrow = h => `<svg viewBox="0 0 24 24" width="24" height="24" style="transform:rotate(${Math.round(h)}deg)" aria-hidden="true"><path d="M12 2.5l7.5 8.5h-5V21h-5V11h-5z" fill="currentColor"/></svg>`;
+
+/* ================= light timing model =================
+   Each light has "approaches" (one per direction of travel).
+   Sightings: G = went green, R = went yellow (green ended),
+   P = drove through without stopping, S = had to stop.
+   We look for the cycle length C (whole seconds) and the phase
+   (seconds after local midnight, mod C) that best line up the sightings. */
+function evWeight(o, now) {
+  const age = (now - o.t) / DAY;
+  let w = (o.w || 1) * Math.pow(0.5, Math.max(0, age) / 30);
+  if (age > 0.25) {
+    let dt = Math.abs(sod(o.t) - sod(now)); dt = Math.min(dt, 86400 - dt);
+    if (dt > 5400) w *= 0.3;
+    const we = x => { const d = new Date(x).getDay(); return d === 0 || d === 6; };
+    if (we(o.t) !== we(now)) w *= 0.5;
+  }
+  return w;
+}
+function vec(list, C) {
+  let x = 0, y = 0, w = 0, w2 = 0;
+  for (const e of list) { const a = TAU * e.s / C; x += e.ww * Math.cos(a); y += e.ww * Math.sin(a); w += e.ww; w2 += e.ww * e.ww; }
+  const m = Math.hypot(x, y);
+  return { m, w, R: w ? m / w : 0, neff: w2 ? w * w / w2 : 0, ph: ((Math.atan2(y, x) / TAU * C) % C + C) % C };
+}
+function trimVec(list, C) {
+  const v = vec(list, C), tol = Math.max(6, 0.15 * C);
+  const keep = list.filter(e => { let d = Math.abs((((e.s - v.ph) % C) + C) % C); d = Math.min(d, C - d); return d <= tol; });
+  return keep.length >= Math.max(1, list.length / 2) && keep.length < list.length ? vec(keep, C) : v;
+}
+function tapDiffs(list) {
+  const t = list.filter(e => e.src === 'tap').map(e => e.t).sort((a, b) => a - b), out = [];
+  for (let i = 1; i < t.length; i++) { const d = (t[i] - t[i - 1]) / 1000; if (d > 20 && d < 300) out.push(d); }
+  return out;
+}
+function fit(list, now, man) {
+  man = man || {};
+  const ev = [];
+  for (const o of list || []) { if (o.t > now + 6e4) continue; const ww = evWeight(o, now); if (ww > 0.02) ev.push({ ...o, s: sod(o.t), ww }); }
+  const G = ev.filter(e => e.k === 'G'), Rd = ev.filter(e => e.k === 'R'), P = ev.filter(e => e.k === 'P');
+  const n = G.length + Rd.length + P.length;
+  if (!G.length && !Rd.length && P.length < 4) return { conf: 'none', n, need: Math.max(1, 3 - n), man: !!man.C };
+  const diffs = [...tapDiffs(G), ...tapDiffs(Rd)];
+  let cands = [];
+  if (man.C) cands = [man.C];
+  else if (diffs.length) {
+    for (let C = 25; C <= 240; C++) { let s = 0; for (const d of diffs) s += Math.cos(TAU * d / C); if (s / diffs.length >= 0.8) cands.push(C); }
+  }
+  let hintThr = 0;
+  if (!cands.length && man.hint && man.hint.length) {
+    // Borrow the cycle from other directions of this light (same controller)
+    // or from lights nearby on the same street (usually timed together).
+    const strong = man.hint.filter(h => h.strong), hs = strong.length ? strong : man.hint, set = new Set();
+    for (const h of hs) for (const c of strong.length ? [h.C] : [h.C, Math.round(h.C / 2), h.C * 2]) for (let d = -1; d <= 1; d++) if (c + d >= 25 && c + d <= 240) set.add(c + d);
+    cands = [...set].sort((a, b) => a - b);
+    hintThr = strong.length ? 3 : 5;
+  }
+  if (!cands.length) for (let C = 30; C <= 180; C++) cands.push(C);
+  const full = !man.C && !diffs.length && !hintThr;
+  const sc = cands.map(C => {
+    const g = vec(G, C), r = vec(Rd, C), p = vec(P, C);
+    const s = (g.m + r.m + 0.5 * p.m) / (g.w + r.w + 0.5 * p.w) + (C >= 50 && C <= 150 ? 0.02 : C >= 40 && C <= 170 ? 0.01 : 0);
+    return { C, s };
+  });
+  let best = sc[0];
+  for (const x of sc) if (x.s > best.s) best = x;
+  const C = best.C;
+  let amb = false;
+  if (full) {
+    const harm = c2 => { for (let k = 1; k <= 4; k++) if (Math.abs(c2 - k * C) <= 2 || Math.abs(c2 - C / k) <= 2) return true; return false; };
+    for (const x of sc) if (!harm(x.C) && x.s > best.s - 0.08) { amb = true; break; }
+  }
+  const md = x => ((x % C) + C) % C;
+  const g = G.length ? trimVec(G, C) : null, r = Rd.length ? trimVec(Rd, C) : null, p = P.length ? vec(P, C) : null;
+  let g0, gLen = man.G || null, guessG = false;
+  if (g) {
+    g0 = g.ph;
+    if (!gLen) { if (r) gLen = md(r.ph - g.ph); else if (p) { gLen = clamp(2 * md(p.ph - g.ph), 0.25 * C, 0.75 * C); guessG = true; } else { gLen = 0.35 * C; guessG = true; } }
+  } else if (r) {
+    if (!gLen) { if (p) gLen = clamp(2 * md(r.ph - p.ph), 0.25 * C, 0.75 * C); else gLen = 0.35 * C; guessG = true; }
+    g0 = md(r.ph - gLen);
+  } else {
+    if (!gLen) { gLen = 0.3 * C; guessG = true; }
+    g0 = md(p.ph - gLen / 2);
+  }
+  gLen = clamp(gLen, 0.12 * C, 0.88 * C);
+  const z = (g ? g.neff * g.R * g.R : 0) + (r ? r.neff * r.R * r.R : 0) + (p ? 0.5 * p.neff * p.R * p.R : 0);
+  const thr = man.C ? 0.9 : diffs.length ? 3 : hintThr || 9;
+  let conf = z >= thr && !amb ? (z >= thr * 1.6 + 3 ? 'good' : 'ok') : 'learn';
+  let need = conf === 'learn' ? Math.max(amb ? 2 : 1, Math.ceil((thr - z) / 0.8)) : 0;
+  // Check the model against drive-throughs (should be green) and stops (should be red).
+  const hitOf = e => { const ph = md(e.s - g0); return e.k === 'P' ? ph < gLen + 4 : ph >= gLen - 2; };
+  let hit = 0, tot = 0;
+  for (const e of ev) if (e.k === 'P' || e.k === 'S') { if (hitOf(e)) hit++; tot++; }
+  // Self-check: if the last few checks at this time of day since the last watch mostly missed,
+  // the light's timing has probably changed. Stop giving tips until it relearns.
+  const lastTap = ev.reduce((a, e) => e.src === 'tap' ? Math.max(a, e.t) : a, 0);
+  const near = t => { let d = Math.abs(sod(t) - sod(now)); d = Math.min(d, 86400 - d); return now - t < 6 * 3600e3 || d <= 5400; };
+  const recent = ev.filter(e => (e.k === 'P' || e.k === 'S') && e.t > lastTap && near(e.t)).sort((a, b) => b.t - a.t).slice(0, 8);
+  const drift = recent.length >= 4 && recent.filter(hitOf).length / recent.length < 0.6;
+  if (drift) { conf = 'learn'; need = Math.max(need, 3); }
+  return { conf, C, g0, gLen, z, n, need, guessG, amb, drift, acc: { hit, tot }, man: !!man.C };
+}
+const isOk = m => !!m && (m.conf === 'ok' || m.conf === 'good');
+const phaseOf = (m, t) => (((sod(t) - m.g0) % m.C) + m.C) % m.C;
+function predict(m, t) { const ph = phaseOf(m, t); return ph < m.gLen ? { green: true, left: m.gLen - ph } : { green: false, left: m.C - ph }; }
+function windows(m, t, k) { const ph = phaseOf(m, t), out = []; for (let i = 0; i <= (k || 8); i++) { const a = -ph + i * m.C; out.push({ a, b: a + m.gLen }); } return out; }
+
+const mcache = new Map();
+function cached(key, make) { let m = mcache.get(key); if (!m) { if (mcache.size > 2000) mcache.clear(); m = make(); mcache.set(key, m); } return m; }
+function obsKey(world, ap, now) { const list = world.obs[ap.id] || []; return ap.id + ':' + list.length + ':' + (list.length ? list[list.length - 1].t : 0) + ':' + Math.floor(sod(now) / 1800) + ':' + Math.floor(now / DAY) + ':' + JSON.stringify(ap.man || 0); }
+function baseFit(world, ap, now) { return ap.fixed || cached(obsKey(world, ap, now), () => fit(world.obs[ap.id] || [], now, ap.man)); }
+function cycleHints(world, lt, ap, now) {
+  const out = [], seen = new Set();
+  const add = (C, strong) => { const k = C + (strong ? 's' : ''); if (!seen.has(k)) { seen.add(k); out.push({ C, strong }); } };
+  for (const a of lt.ap || []) if (a !== ap) { const m = baseFit(world, a, now); if (isOk(m)) add(m.C, true); }
+  for (const o of world.lights) {
+    if (o === lt || Math.abs(o.lat - lt.lat) > 0.012 || Math.abs(o.lon - lt.lon) > 0.02 || dist(o, lt) > 1200) continue;
+    for (const a of o.ap || []) { const d = angDiff(a.h, ap.h); if (d > 30 && d < 150) continue; const m = baseFit(world, a, now); if (isOk(m)) add(m.C, false); }
+  }
+  return out.slice(0, 6);
+}
+function modelFor(world, ap, now, lt) {
+  if (ap.fixed) return ap.fixed;
+  const m = baseFit(world, ap, now);
+  let r = m;
+  lt = lt || world.lights.find(l => (l.ap || []).includes(ap));
+  if (m.conf === 'learn' && !m.drift && !(ap.man && ap.man.C)) {
+    const hint = lt ? cycleHints(world, lt, ap, now) : [];
+    if (hint.length) {
+      const mh = cached(obsKey(world, ap, now) + ':H' + hint.map(h => h.C + (h.strong ? 's' : '')).join(','), () => ({ ...fit(world.obs[ap.id] || [], now, { ...(ap.man || {}), hint }), hinted: true }));
+      r = isOk(mh) || mh.need < m.need ? mh : m;
+    }
+  }
+  // Not ready from your own sightings? Use what other GreenWave drivers learned (if sharing is on).
+  if (!isOk(r) && lt && lt.sht && !(ap.man && ap.man.C)) { const sm = sharedModel(world, lt, ap, now); if (sm) return sm; }
+  return r;
+}
+const ROADS = /^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|road|busway|(motorway|trunk|primary|secondary|tertiary)_link)$/;
+function parseMax(v) {
+  const m = String(v || '').split(';')[0].trim().match(/^(\d+(?:\.\d+)?)\s*(mph|km\/h|kmh|kph)?$/i);
+  if (!m) return null;
+  return m[2] && /mph/i.test(m[2]) ? +m[1] * 0.44704 : +m[1] / 3.6;
+}
+/* ---------- route (optional): knows the lights you'll pass and where you turn ---------- */
+function turnOf(m) {
+  if (m.type === 'depart' || m.type === 'arrive') return '';
+  if (m.bearing_before != null && m.bearing_after != null) { const x = ((m.bearing_after - m.bearing_before + 540) % 360) - 180; return Math.abs(x) > 150 ? 'U' : x > 45 ? 'R' : x < -45 ? 'L' : 'S'; }
+  const mod = m.modifier || ''; return /right/.test(mod) ? 'R' : /left/.test(mod) ? 'L' : 'S';
+}
+function pointAt(R, s) {
+  const c = R.cum, n = c.length - 1;
+  s = clamp(s, 0, c[n]);
+  let lo = 0, hi = n;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (c[mid] <= s) lo = mid; else hi = mid; }
+  const t = c[hi] > c[lo] ? (s - c[lo]) / (c[hi] - c[lo]) : 0, A = R.pts[lo], B = R.pts[hi];
+  return { lat: A.lat + (B.lat - A.lat) * t, lon: A.lon + (B.lon - A.lon) * t };
+}
+function project(R, p, full) {
+  const kx = 111320 * Math.cos(p.lat * D2R), ky = 110540, n = R.pts.length - 1;
+  let best = { d: Infinity, s: 0, i: 0 };
+  const scan = (a, b) => {
+    for (let i = Math.max(0, a); i < Math.min(n, b); i++) {
+      const A = R.pts[i], B = R.pts[i + 1];
+      const ax = (A.lon - p.lon) * kx, ay = (A.lat - p.lat) * ky, dx = (B.lon - A.lon) * kx, dy = (B.lat - A.lat) * ky, L2 = dx * dx + dy * dy;
+      const t = L2 ? clamp(-(ax * dx + ay * dy) / L2, 0, 1) : 0, d = Math.hypot(ax + t * dx, ay + t * dy);
+      if (d < best.d) best = { d, s: R.cum[i] + t * (R.cum[i + 1] - R.cum[i]), i };
+    }
+  };
+  if (full) scan(0, n); else { scan(R.idx - 30, R.idx + 300); if (best.d > 60) scan(0, n); }
+  return best;
+}
+function mapRouteLights(R) {
+  let a = 90, b = -90, c = 180, d = -180;
+  for (const p of R.pts) { a = Math.min(a, p.lat); b = Math.max(b, p.lat); c = Math.min(c, p.lon); d = Math.max(d, p.lon); }
+  R.lights = [];
+  for (const lt of S.lights) {
+    if (lt.lat < a - 0.001 || lt.lat > b + 0.001 || lt.lon < c - 0.0015 || lt.lon > d + 0.0015) continue;
+    const pr = project(R, lt, true);
+    if (pr.d > 20) continue;
+    const h = Math.round(bearing(pointAt(R, pr.s - 35), pointAt(R, Math.max(0, pr.s - 3))));
+    let turn = 'S', bd = 35;
+    for (const st of R.steps) { const x = dist(st, lt); if (st.turn && x < bd) { bd = x; turn = st.turn; } }
+    R.lights.push({ id: lt.id, s: pr.s, h, turn });
+  }
+  R.lights.sort((x, y) => x.s - y.s);
+  R.nl = S.lights.length;
+}
+function buildRoute(rt, dest) {
+  const pts = rt.geometry.coordinates.map(([lon, lat]) => ({ lat, lon })), cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dist(pts[i - 1], pts[i]));
+  const steps = [];
+  for (const lg of rt.legs || []) for (const st of lg.steps || []) { const m = st.maneuver || {}; if (m.location) steps.push({ lat: m.location[1], lon: m.location[0], turn: turnOf(m) }); }
+  const R = { dest, pts, cum, steps, len: cum[cum.length - 1], dur: rt.duration || 0, s: 0, idx: 0, off: 0, on: true };
+  mapRouteLights(R);
+  return R;
+}
+// alts: also ask for up to 2 other ways (often through side streets).
+async function getRoutes(from, to, alts) {
+  const path = `${from.lon.toFixed(6)},${from.lat.toFixed(6)};${to.lon.toFixed(6)},${to.lat.toFixed(6)}?overview=full&geometries=geojson&steps=true${alts ? '&alternatives=3' : ''}`;
+  for (const base of ['https://routing.openstreetmap.de/routed-car/route/v1/driving/', 'https://router.project-osrm.org/route/v1/driving/']) {
+    try { const r = await fetch(base + path); if (!r.ok) throw new Error(r.status); const j = await r.json(); const rs = j.code === 'Ok' && Array.isArray(j.routes) ? j.routes.filter(x => x && x.geometry) : []; if (rs.length) return rs; } catch (e) {}
+  }
+  return [];
+}
+// Likely time sitting at red lights along a route: from each light's learned timing
+// (on average red × red ÷ (2 × cycle) seconds), or about 15 s for a light it doesn't know yet.
+function lightWait(R, now) {
+  let w = 0;
+  for (const e of R.lights) {
+    const lt = S.lights.find(l => l.id === e.id); if (!lt) continue;
+    const ap = matchAp(lt, e.h), m = ap ? modelFor(S, ap, now, lt) : null;
+    let x = 15;
+    if (isOk(m)) { const red = m.C - m.gLen; x = red * red / (2 * m.C); }
+    w += e.turn === 'R' && S.set.rtor ? x / 2 : x; // right on red often skips some of it
+  }
+  return w;
+}
+// The quickest way once red lights are counted. The first route is the map's usual pick.
+function bestRoute(routes, dest) {
+  const now = Date.now();
+  let best = null, first = null;
+  for (const rt of routes) {
+    const R = buildRoute(rt, dest);
+    R.score = R.dur + lightWait(R, now);
+    if (!first) first = R;
+    if (!best || R.score < best.score) best = R;
+  }
+  if (best && best !== first) best.gain = first.score - best.score;
+  return best;
+}
+function followRoute(R, p, v) {
+  if (R.nl !== S.lights.length) mapRouteLights(R);
+  const pr = project(R, p);
+  R.idx = pr.i;
+  if (pr.d < 45) { R.s = pr.s; R.off = 0; } else R.off++;
+  R.on = R.off < 3;
+  if (R.on && R.len - R.s < 40) { S.route = null; save(); toast('You’re there. Route ended.'); drawRoute(); return; }
+  if (!R.on && v > 3 && Date.now() - (R.rr || 0) > 20000) {
+    R.rr = Date.now();
+    getRoutes({ lat: p.lat, lon: p.lon }, R.dest, !!S.set.sidestreets).then(rs => { if (rs.length && S.route === R) { S.route = bestRoute(rs, R.dest); save(); drawRoute(); toast('New route.'); } });
+  }
+}
+function osmLim(lt, h) {   // posted limit from OpenStreetMap for the road you're on
+  let best = null;
+  for (const e of lt.ms || []) { const d = angDiff(h, e.b); if (d <= 35 || d >= 145) best = best == null ? e.lim : Math.min(best, e.lim); }
+  return best;
+}
+function matchAp(lt, h) { let best = null, bd = 36; for (const a of lt.ap || []) { const d = angDiff(a.h, h); if (d < bd) { bd = d; best = a; } } return best; }
+function addObs(lt, h, k, t, w, src) {
+  let ap = matchAp(lt, h);
+  if (!ap) { ap = { id: rid('a'), h: Math.round(h), n: 0 }; (lt.ap = lt.ap || []).push(ap); }
+  else { const n = Math.min(ap.n, 20), dlt = ((h - ap.h + 540) % 360) - 180; ap.h = Math.round(((ap.h + dlt / (n + 1)) + 360) % 360); }
+  ap.n++;
+  const list = S.obs[ap.id] = S.obs[ap.id] || [];
+  list.push({ t: Math.round(t), k, w, src });
+  if (list.length > 400) list.splice(0, list.length - 400);
+  save();
+  return ap;
+}
+
+/* ================= shared layer (optional) =================
+   Needs a GreenWave server (address in config.js) and "Share with other GreenWave drivers" on.
+   Sends: your fixes (speed limit, name, deleted and added lights) and the timing your phone learned.
+   Gets: everyone's, merged, for the area around you. Never sent: your drives, your sightings,
+   your exact position. */
+const SHARE_URL = String(window.GW_SHARE || '').trim().replace(/\/+$/, '');
+const CONTACT = String(window.GW_CONTACT || '').trim();
+// How far other drivers' speed limit may go above the map's (or the 30 mph / 50 km/h guess): 9 m/s ≈ 20 mph ≈ 32 km/h.
+const SHARED_LIM_UP = 9;
+const shareOn = () => !!SHARE_URL && !!S.set.share;
+function installId() {
+  let id = '';
+  try { id = localStorage.getItem('greenwave.id') || ''; } catch (e) {}
+  if (!/^[A-Za-z0-9_-]{16,64}$/.test(id)) {
+    const b = new Uint8Array(18); crypto.getRandomValues(b);
+    id = btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    try { localStorage.setItem('greenwave.id', id); } catch (e) {}
+  }
+  return id;
+}
+// Lights often run different timing plans by time of day and on weekends.
+function bucket(t) { const d = new Date(t), h = d.getHours(), wk = d.getDay() === 0 || d.getDay() === 6; return (wk ? 5 : 0) + (h < 6 ? 0 : h < 10 ? 1 : h < 15 ? 2 : h < 19 ? 3 : 4); }
+// What to send: only what changed since last time.
+function shareItems(now, timing) {
+  const items = [], up = S.up || (S.up = {});
+  const put = (key, it) => { const s = JSON.stringify(it.val); if (up[key] !== s) items.push({ ...it, _k: key, _s: s }); };
+  for (const lt of S.lights) {
+    const base = { lid: lt.id, lat: +lt.lat.toFixed(6), lon: +lt.lon.toFixed(6) };
+    if (lt.lim || up[lt.id + '|lim']) put(lt.id + '|lim', { ...base, k: 'lim', val: lt.lim ? { v: +lt.lim.toFixed(2) } : null });
+    if (lt.named) put(lt.id + '|name', { ...base, k: 'name', val: lt.name ? { n: lt.name.slice(0, 60) } : null });
+    if (lt.src === 'me') put(lt.id + '|add', { ...base, k: 'add', val: lt.name ? { n: lt.name.slice(0, 60) } : {} });
+    if (!timing) continue;
+    for (const ap of lt.ap || []) {
+      // Only timing your phone learned itself, and only right after you saw the light
+      // (so it goes in the right time-of-day bucket).
+      const list = S.obs[ap.id] || [];
+      if (!list.length || now - list[list.length - 1].t > 2 * 3600e3) continue;
+      const m = baseFit(S, ap, now);
+      if (!isOk(m) || m.drift) continue;
+      const p = bucket(now), h = Math.round(ap.h) % 360;
+      put(`${lt.id}|t|${(Math.round(h / 10) * 10) % 360}|${p}`, { ...base, k: 'timing', h, p, val: { C: m.C, g0: +m.g0.toFixed(1), gLen: +m.gLen.toFixed(1) } });
+    }
+  }
+  for (const g of S.gone || []) {
+    if (g.me) { if (up[g.id + '|add']) put(g.id + '|add', { lid: g.id, lat: g.lat, lon: g.lon, k: 'add', val: null }); }
+    else put(g.id + '|gone', { lid: g.id, lat: g.lat, lon: g.lon, k: 'gone', val: {} });
+  }
+  return items;
+}
+const SH = { busy: false, loading: false, timer: 0 };
+async function syncShare(timing) {
+  if (!shareOn() || SH.busy) return;
+  SH.busy = true;
+  try {
+    const items = shareItems(Date.now(), timing);
+    for (let i = 0; i < items.length; i += 50) {
+      const part = items.slice(i, i + 50);
+      const r = await fetch(SHARE_URL + '/v1/report', { method: 'POST', headers: { 'content-type': 'text/plain' }, keepalive: true,
+        body: JSON.stringify({ u: installId(), items: part.map(({ _k, _s, ...it }) => it) }) });
+      if (!r.ok) break;
+      for (const it of part) S.up[it._k] = it._s;
+    }
+    save();
+  } catch (e) {} finally { SH.busy = false; }
+}
+function syncSoon() { clearTimeout(SH.timer); SH.timer = setTimeout(() => syncShare(false), 3000); }
+// Get everyone's fixes and timings for the area around you (about 15 km across).
+// Sends only a spot rounded to about 100 m.
+async function fetchShared(p, force) {
+  if (!shareOn() || !p || SH.loading) return;
+  const sh = S.shared;
+  if (!force && sh && Date.now() - sh.at < 30 * 60e3 && dist(sh, p) < 3000) return;
+  SH.loading = true;
+  try {
+    const r = await fetch(`${SHARE_URL}/v1/area?lat=${p.lat.toFixed(3)}&lon=${p.lon.toFixed(3)}`);
+    if (!r.ok) return;
+    const j = await r.json();
+    const n = applyShared(j.lights || [], p);
+    S.shared = { at: Date.now(), lat: +p.lat.toFixed(3), lon: +p.lon.toFixed(3), n };
+    save(); mcache.clear();
+    if (S.route) mapRouteLights(S.route);
+    drawMarkers(); render(); if (cur === 'set') renderSet();
+  } catch (e) {} finally { SH.loading = false; }
+}
+const hasOwn = L => (L.ap || []).some(a => (S.obs[a.id] || []).length) || L.lim || L.named;
+function applyShared(list, p) {
+  // Start clean around this spot, then apply what came back.
+  for (const L of S.lights) if (!p || dist(L, p) < 9000) { delete L.slim; delete L.sht; }
+  const gone = S.gone || [];
+  let n = 0;
+  for (const e of list) {
+    if (!e || typeof e.lid !== 'string' || !(Math.abs(e.lat) <= 90) || !(Math.abs(e.lon) <= 180)) continue;
+    if (gone.some(g => g.id === e.lid || dist(g, e) < 25)) continue;   // you deleted it: stays deleted for you
+    let L = S.lights.find(l => l.id === e.lid);
+    if (!L) { let bd = 30; for (const l of S.lights) { const d = dist(l, e); if (d < bd) { bd = d; L = l; } } }
+    if (e.gone) {   // others say there's no light here
+      if (L && !hasOwn(L)) S.lights = S.lights.filter(x => x !== L);
+      continue;
+    }
+    if (!L) {
+      if (!e.add) continue;
+      L = { id: e.lid, lat: +e.lat, lon: +e.lon, name: '', off: 8, src: 'shared', ap: [] };
+      S.lights.push(L);
+    }
+    if (e.name && !L.named) L.name = String(e.name).slice(0, 60);
+    if (e.lim && e.lim.v > 0) L.slim = { v: +e.lim.v, n: +e.lim.n || 1 };
+    if (Array.isArray(e.t) && e.t.length) {
+      L.sht = e.t.filter(t => t && t.C >= 20 && t.C <= 240 && t.gLen > 0 && t.gLen < t.C).map(t => ({ h: +t.h, p: +t.p, C: +t.C, g0: +t.g0, gLen: +t.gLen, n: +t.n || 1 }));
+      // A direction you haven't driven yet gets a slot, so the shared timing can be used there.
+      for (const t of L.sht) if (!matchAp(L, t.h)) (L.ap = L.ap || []).push({ id: rid('a'), h: Math.round(t.h), n: 0 });
+    }
+    n++;
+  }
+  return n;
+}
+function unapplyShared() {
+  S.lights = S.lights.filter(L => L.src !== 'shared' || hasOwn(L));
+  for (const L of S.lights) { delete L.slim; delete L.sht; }
+  S.shared = null; mcache.clear(); save();
+}
+// Timing other drivers learned, for this direction and time of day. Checked against your own
+// drive-throughs and stops: if it's mostly wrong for you, it isn't used.
+function sharedModel(world, lt, ap, now) {
+  if (world !== S || !lt.sht || !lt.sht.length) return null;
+  const p = bucket(now);
+  let best = null;
+  for (const t of lt.sht) if (t.p === p && angDiff(t.h, ap.h) < 30 && (!best || t.n > best.n)) best = t;
+  if (!best) return null;
+  const nearT = t => { let d = Math.abs(sod(t) - sod(now)); d = Math.min(d, 86400 - d); return now - t < 6 * 3600e3 || d <= 5400; };
+  const own = (world.obs[ap.id] || []).filter(o => (o.k === 'P' || o.k === 'S') && nearT(o.t)).slice(-8);
+  let hit = 0;
+  for (const o of own) { const ph = (((sod(o.t) - best.g0) % best.C) + best.C) % best.C; if (o.k === 'P' ? ph < best.gLen + 4 : ph >= best.gLen - 2) hit++; }
+  if (own.length >= 4 && hit / own.length < 0.6) return null;
+  return { conf: 'ok', C: best.C, g0: best.g0, gLen: best.gLen, z: 0, n: 0, need: 0, acc: { hit, tot: own.length }, shared: best.n };
+}
+// Which speed limit to use at a light: yours > other drivers' > the map > a guess (30 mph / 50 km/h, no sign shown).
+// Other drivers' fix can't be more than about 20 mph (32 km/h) above the map's (or the guess).
+function limFor(world, L, h) {
+  if (L.lim) return { lim: L.lim, src: 'light' };
+  const ol = osmLim(L, h), base = ol || world.set.lim, sl = L.slim;
+  if (sl && sl.v > 0 && sl.v <= base + SHARED_LIM_UP) return { lim: sl.v, src: 'shared' };
+  return ol ? { lim: ol, src: 'map' } : { lim: world.set.lim, src: 'you' };
+}
+
+/* ================= speed advice ================= */
+function intersect(A, B) {
+  const out = [];
+  for (const [a1, b1] of A) for (const [a2, b2] of B) { const lo = Math.max(a1, a2), hi = Math.min(b1, b2); if (hi - lo > 0.3) out.push([lo, hi]); }
+  return out.sort((p, q) => p[0] - q[0]);
+}
+function speedSets(m, d, now, push, q) {
+  const out = [];
+  for (const w of windows(m, now, 8)) {
+    // 2 s after it turns green (more if a queue has to clear first), 3 s before it ends
+    // (1 s for the green that's on now, if you asked to be pushed)
+    const a = w.a > 0 ? w.a + 2 + (q || 0) : w.a, b = w.b - (w.a <= 0 && push ? 1 : 3);
+    if (b <= 0.5 || b <= a) continue;
+    out.push([d / b, a > 0 ? d / a : 1e9]);
+  }
+  return out;
+}
+function plan(chain, v, now, lim, vmin, push, q, tail) {
+  // Aim for the green window closest to the limit itself,
+  // so the tips don't keep you crawling to catch a later green.
+  const pref = lim;
+  const pick = set => {
+    let iv = null, dd = Infinity;
+    for (const s of set) {
+      const d = pref < s[0] ? s[0] - pref : pref > s[1] ? pref - s[1] : 0;
+      if (d < dd - 1e-6 || (Math.abs(d - dd) <= 1e-6 && s[1] > iv[1])) { dd = d; iv = s; }
+    }
+    return { iv, dd };
+  };
+  let set = [[vmin, lim]], n = 0, ch = null;
+  for (const c of chain) {
+    if (!c.ok) break;
+    let ss = speedSets(c.m, c.ds, now, push && c === chain[0], q);
+    if (tail) ss = intersect(ss, speedSets(c.m, c.ds + tail, now, false, q));   // the driver behind gets there a bit later
+    const nx = intersect(set, ss);
+    if (!nx.length) break;
+    const pk = pick(nx);
+    if (ch && pk.dd > ch.dd + 1.3) break;   // planning one more light must not cost more than ~3 mph
+    set = nx; n++; ch = pk;
+  }
+  if (!n) return null;
+  // Keep a little room from the edge of the green window, but none at the top when the top is the limit.
+  const [L, H] = ch.iv, mg = Math.min(0.9, (H - L) / 4), top = H >= lim - 1e-6 ? H : H - mg, inside = v >= L - 0.45 && v <= H + 0.45;
+  return { L, H, n, target: clamp(inside ? v : pref, L + mg, Math.max(L + mg, top)), inside };
+}
+/* Slow traffic: from TomTom (if you added a key) or from your own speed.
+   Returns the speed traffic allows between lights, or null if traffic is normal. */
+function trafficFor(world, f, slow, lim, now) {
+  let t = null;
+  const tt = world === S ? ttGet(f, now) : null;
+  if (tt && tt.free > 0 && (tt.conf == null || tt.conf >= 0.4)) {
+    const ratio = tt.cur / tt.free;
+    if (ratio < 0.75) t = { v: lim * ratio, ratio, src: 'tt' };
+    else if (tt.closed) t = { v: lim, ratio: 1, src: 'tt' };
+    if (t && tt.closed) t.closed = true;
+  }
+  if (slow && slow.v < lim * 0.75 && (!t || slow.v < t.v)) t = { ...t, v: slow.v, ratio: slow.v / lim, src: 'you' };
+  return t;
+}
+// Slowest speed a tip may ask for: your number and your % of the limit, whichever is higher.
+// Where the limit is at or under your number, only the % counts (tips never go over the limit).
+function minFor(world, lim) {
+  const p = lim * world.set.minPct / 100, a = +world.set.minAbs || 0;
+  return a > 0 && a < lim - 1 ? Math.max(a, p) : p;
+}
+/* Faster option (Settings): how fast you'd need to go to make an earlier green at the next light,
+   speeding up normally (1.5 m/s²) and getting there 1 s before yellow. Never a number over the limit. */
+function fasterOpt(r, now) {
+  const f = r.first, m = f.m, d = f.ds, v = r.v, lim = r.lim, ac = 1.5;
+  const T = r.plan ? d / Math.max(0.5, r.plan.target) : Infinity;   // when the main tip gets you there
+  let w = null;
+  for (const x of windows(m, now, 8)) {
+    if (x.b - 1 <= 0.5) continue;
+    if (T === Infinity) { w = x; break; }   // "Be ready to stop": the green that's ending
+    if (x.b - 1 >= T) break;
+    w = x;                                   // the latest green that ends before the tip gets you there
+  }
+  if (!w) return null;
+  const end = w.b - 1;
+  const time = vc => { if (vc <= v) return d / Math.max(v, 0.5); const dUp = (vc * vc - v * v) / (2 * ac); return dUp >= d ? (Math.sqrt(v * v + 2 * ac * d) - v) / ac : (vc - v) / ac + (d - dUp) / vc; };
+  if (time(lim) > end) return { over: true, cur: w.a <= 0 };
+  let lo = Math.max(v, 0.5), hi = lim;
+  if (time(lo) <= end) return null;          // your speed now already makes it
+  for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (time(mid) <= end) hi = mid; else lo = mid; }
+  if (r.plan && hi <= r.plan.target + 0.4) return null;
+  return { v: hi, over: false, cur: w.a <= 0 };
+}
+function evaluate(world, fix, hdg, v, now, R, slow, tail) {
+  const r = evaluate0(world, fix, hdg, v, now, R, slow, tail);
+  if (r.first && r.first.ok && ['go', 'adj', 'ending'].includes(r.kind)) r.alt = fasterOpt(r, now);   // not at a red: nothing to beat
+  return r;
+}
+function evaluate0(world, fix, hdg, v, now, R, slow, tail) {
+  const near = [];
+  if (R) {
+    // On a route: the lights you will really pass, in order, with the turn you make at each.
+    const byId = new Map(world.lights.map(l => [l.id, l]));
+    for (const e of R.lights) { const lt = byId.get(e.id), d = e.s - R.s; if (lt && d > -8 && d < 1500) near.push({ L: lt, d: Math.max(0, d), ad: 0, h: e.h, turn: e.turn }); }
+  } else {
+    for (const lt of world.lights) {
+      if (Math.abs(lt.lat - fix.lat) > 0.015 || Math.abs(lt.lon - fix.lon) > 0.025) continue;
+      const d = dist(fix, lt); if (d > 1500) continue;
+      const ad = angDiff(bearing(fix, lt), hdg);
+      if (ad <= (d < 60 ? 60 : d < 250 ? 35 : 22)) near.push({ L: lt, d, ad, h: hdg, turn: '' });
+    }
+  }
+  if (!near.length) return { kind: 'none', v };
+  near.sort((a, b) => a.d - b.d);
+  const chain = [near[0]];
+  for (const a of near.slice(1)) {
+    const last = chain[chain.length - 1];
+    if (chain.length >= 4 || (last.turn && last.turn !== 'S')) break;   // plan only up to your next turn
+    if ((R || a.ad <= 16) && a.d - last.d > 40) chain.push(a);
+  }
+  for (const c of chain) {
+    c.ds = Math.max(0, c.d - (c.L.off || 0));
+    c.ap = matchAp(c.L, c.h);
+    c.m = c.ap ? modelFor(world, c.ap, now, c.L) : null;
+    c.ok = isOk(c.m);
+    c.st = c.ok ? predict(c.m, now) : null;
+  }
+  const f = chain[0], { lim, src: limSrc } = limFor(world, f.L, f.h);
+  let vmin = minFor(world, lim);
+  const tr = trafficFor(world, f, slow, lim, now);
+  // In slow traffic: plan only speeds traffic allows, and expect a queue to clear after green.
+  const top = tr ? Math.min(lim, Math.max(3, tr.v * 1.15)) : lim, q = tr ? clamp((1 - tr.ratio) * 10, 0, 6) : 0;
+  if (top < lim) vmin = Math.min(vmin, top * 0.75);
+  const res = { first: f, chain, lim, limSrc, vmin, v, traffic: tr };
+  if (!f.ok) return { ...res, kind: 'learn' };
+  if (v < 1.5) return { ...res, kind: 'wait' };      // stopped or crawling: never say "speed up"
+  if (f.ds < 30) return { ...res, kind: 'near' };
+  const push = !!world.set.push;   // "Aggressive" while approaching yellows
+  if (f.st.green) {
+    res.gEnd = f.st.left;
+    const ta = f.ds / v;
+    if (f.ds < 130 && v > 4 && ta > f.st.left - 1.5 && ta < f.st.left + 3.5) {
+      // Close in, and it will change about when you arrive.
+      if (push && top >= lim && v < lim - 0.3) {
+        // Can you reach the stop line 1 s before it ends, speeding up normally (1.5 m/s²) and never over the limit?
+        const ac = 1.5, dUp = (lim * lim - v * v) / (2 * ac);
+        const t = dUp >= f.ds ? (Math.sqrt(v * v + 2 * ac * f.ds) - v) / ac : (lim - v) / ac + (f.ds - dUp) / lim;
+        if (t <= f.st.left - 1) return { ...res, kind: 'beat', plan: { L: v, H: lim, n: 1, target: lim, inside: false, cur: true } };
+      }
+      return { ...res, kind: 'ending' };
+    }
+  }
+  let pl = plan(chain, v, now, top, vmin, push, q);
+  // Drive together: a GreenWave driver right behind you? If going a little faster (never over the
+  // limit) gets them through the green too, the tip says so.
+  if (pl && tail) {
+    const p2 = plan(chain, v, now, top, vmin, push, q, tail);
+    if (p2 && p2.n >= pl.n) {   // must not cost you any of your own greens
+      // Just enough faster for both of you, not all the way to the limit.
+      if (!p2.inside && v < p2.L) p2.target = Math.min(p2.target, p2.L + Math.min(0.9, (p2.H - p2.L) / 4) + 0.4);
+      // Only a little faster than you'd go anyway (about 5 mph at most), never slower.
+      if (p2.target >= pl.target - 0.3 && p2.target <= Math.max(pl.target, v) + 2.5) { p2.tail = p2.target > pl.target + 0.3; pl = p2; }
+    }
+  }
+  if (pl) {
+    if (res.gEnd != null && f.st.left > 3) pl.cur = pl.L >= f.ds / (f.st.left - (push ? 1 : 3)) - 0.05;   // aiming for the green that's on now
+    return { ...res, kind: pl.inside ? 'go' : 'adj', plan: pl };
+  }
+  const tg = f.st.green ? f.st.left + (f.m.C - f.m.gLen) : f.st.left;
+  // Turning right here and it will be red: right on red (where allowed) beats slowing for green.
+  return { ...res, kind: f.turn === 'R' && world.set.rtor ? 'rtor' : 'red', tg };
+}
+
+/* ================= engine (GPS fixes in, advice out) ================= */
+const newEngine = () => ({ fix: null, hdg: null, hp: null, v: 0, res: null, trk: null, trip: null, num: null });
+function engineUpdate(E, p, now, world) {
+  const prev = E.fix;
+  let v;
+  if (p.speed != null && p.speed >= 0 && !Number.isNaN(p.speed)) v = p.speed;
+  else if (prev) { const dt = (now - prev.t) / 1000; v = dt > 0 ? dist(prev, p) / dt : E.v; v = E.v * 0.5 + v * 0.5; }
+  else v = 0;
+  E.v = v;
+  if (p.heading != null && !Number.isNaN(p.heading) && p.heading >= 0 && v > 2) E.hdg = p.heading;
+  else if (E.hp && v > 1.5 && dist(E.hp, p) > 10) E.hdg = bearing(E.hp, p);
+  if (!E.hp || dist(E.hp, p) > 10) E.hp = { lat: p.lat, lon: p.lon };
+  E.fix = { lat: p.lat, lon: p.lon, t: now, acc: p.acc };
+  const R = world === S && S.route ? S.route : null;
+  if (R) followRoute(R, p, v);
+  const onR = R && R.on && S.route === R ? R : null;
+  const h = E.hdg != null ? E.hdg : onR ? bearing(pointAt(onR, onR.s), pointAt(onR, onR.s + 25)) : null;
+  if (world === S) senseSlow(E, v, now);
+  E.res = h == null ? { kind: 'nohdg', v } : evaluate(world, E.fix, h, v, now, onR, E.slow, world === S && E === live ? tailGap(v) : null);
+  if (world === S && S.set.ttKey && E.res.first) ttWant(E.res.first, now);
+  if (world === S && (p.acc == null || p.acc < 40)) learn(E, now);
+}
+/* ================= drive together (optional, live) =================
+   While you drive (and sharing + "Drive together" are on), your phone sends its spot, heading and
+   speed every 2 s over a live connection. It only hears back how far ahead or behind other
+   GreenWave drivers on your road are. Nobody gets anyone's position, and the server keeps nothing. */
+const LV = { ws: null, cell: '', last: 0, behind: [], ahead: [], at: 0, retry: 0 };
+const liveCell = p => `${Math.floor(p.lat / 0.02)}:${Math.floor(p.lon / 0.02)}`;
+function liveTick(E, p) {
+  if (!shareOn() || !S.set.together || !live.on || E.hdg == null || typeof WebSocket === 'undefined') { liveStop(); return; }
+  const c = liveCell(p);
+  if (!LV.ws || LV.cell !== c) {
+    if (Date.now() < LV.retry) return;
+    liveStop(); LV.cell = c;
+    try {
+      const ws = new WebSocket(SHARE_URL.replace(/^http/, 'ws') + '/v1/live?cell=' + encodeURIComponent(c));
+      LV.ws = ws;
+      ws.onmessage = e => { try { const j = JSON.parse(e.data); LV.behind = Array.isArray(j.behind) ? j.behind : []; LV.ahead = Array.isArray(j.ahead) ? j.ahead : []; LV.at = Date.now(); } catch (x) {} };
+      ws.onclose = () => { if (LV.ws === ws) { LV.ws = null; LV.retry = Date.now() + 10000; } };
+      ws.onerror = () => {};
+    } catch (e) { LV.retry = Date.now() + 30000; return; }
+  }
+  if (LV.ws.readyState === 1 && Date.now() - LV.last >= 2000) {
+    LV.last = Date.now();
+    try { LV.ws.send(JSON.stringify({ lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5), h: Math.round(E.hdg), v: +E.v.toFixed(1) })); } catch (e) {}
+  }
+}
+function liveStop() { const ws = LV.ws; LV.ws = null; LV.behind = []; LV.ahead = []; LV.cell = ''; if (ws) { try { ws.close(); } catch (e) {} } }
+// The GreenWave driver right behind you (10–250 m, going about your speed), if any.
+function tailGap(v) {
+  if (!LV.ws || Date.now() - LV.at > 6000) return null;
+  const b = LV.behind.find(x => x && x.d >= 10 && x.d <= 250 && Math.abs(x.v - v) < 4);
+  return b ? b.d : null;
+}
+
+/* Stuck in slow traffic? If for 20 s of driving (not counting coasting to a red)
+   you never got near the limit, plan with the speed you can actually do. */
+function senseSlow(E, v, now) {
+  if (S.set.tsense === false) { E.slow = null; return; }
+  const r = E.res, lim = (r && r.lim) || S.set.lim;
+  const ok = !r || !['red', 'ending', 'near', 'wait', 'rtor'].includes(r.kind);
+  const hs = E.hs || (E.hs = []);
+  hs.push({ t: now, v, ok });
+  while (hs.length && now - hs[0].t > 30000) hs.shift();
+  let mv = 0, mx = 0;
+  for (let i = 1; i < hs.length; i++) if (hs[i].ok) { mx = Math.max(mx, hs[i].v); if (hs[i].v > 1.5) mv += (hs[i].t - hs[i - 1].t) / 1000; }
+  if (E.slow && (v > lim * 0.72 || now - E.slow.t > 45000)) E.slow = null;
+  if (mv >= 20 && mx < lim * Math.min(0.6, S.set.minPct / 100 - 0.08)) E.slow = { v: Math.max(mx, 2), t: now };
+}
+/* Live traffic from TomTom (optional, your own free key). Asks about the road just
+   before the next light, at most every 15 s, and remembers each answer for 2 minutes. */
+const TT = { cache: new Map(), last: 0, until: 0, bad: '' };
+const ttKeyOf = f => f.L.id + '|' + Math.round(((f.h || 0) % 360) / 30);
+function ttGet(f, now) {
+  const e = TT.cache.get(ttKeyOf(f));
+  return e && !e.err && Date.now() - e.at < 300000 ? e : null;
+}
+function ttCount(add) {
+  const d = new Date().toDateString();
+  let c; try { c = JSON.parse(localStorage.getItem('greenwave.tt')) || {}; } catch (e) { c = {}; }
+  if (c.d !== d) c = { d, n: 0 };
+  if (add) { c.n++; try { localStorage.setItem('greenwave.tt', JSON.stringify(c)); } catch (e) {} }
+  return c.n;
+}
+function ttUrl(key, lat, lon) {
+  return `https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/18/json?key=${encodeURIComponent(key)}&point=${lat.toFixed(5)},${lon.toFixed(5)}&unit=KMPH`;
+}
+async function ttFetch(key, lat, lon) {
+  ttCount(true);
+  const r = await fetch(ttUrl(key, lat, lon));
+  if (!r.ok) { const e = new Error('tt ' + r.status); e.status = r.status; throw e; }
+  const s = (await r.json()).flowSegmentData;
+  if (!s || !(s.freeFlowSpeed > 0)) throw new Error('tt empty');
+  return { cur: s.currentSpeed / 3.6, free: s.freeFlowSpeed / 3.6, conf: s.confidence, closed: !!s.roadClosure };
+}
+function ttWant(f, now) {
+  const key = S.set.ttKey, k = ttKeyOf(f), e = TT.cache.get(k), t = Date.now();
+  if (!key || TT.bad === key || t < TT.until || t - TT.last < 15000) return;
+  if (e && t - e.at < (e.err ? 600000 : 120000)) return;
+  if (ttCount() >= 2000) return;   // stay well inside the free daily allowance
+  TT.last = t;
+  // 40 m before the light, on your side of it
+  const back = Math.min(40, f.d || 40), rad = (f.h || 0) * Math.PI / 180, la = f.L.lat * Math.PI / 180;
+  const lat = f.L.lat - back * Math.cos(rad) / 111320, lon = f.L.lon - back * Math.sin(rad) / (111320 * Math.cos(la));
+  TT.cache.set(k, { at: t, err: true });   // placeholder so we don't ask twice
+  ttFetch(key, lat, lon).then(x => { TT.cache.set(k, { at: Date.now(), ...x }); }).catch(err => {
+    if (err.status === 401 || err.status === 403) { TT.bad = key; toast('The TomTom key didn’t work. Check it in Settings.'); }
+    else if (err.status === 429) TT.until = Date.now() + 600000;
+  });
+}
+/* Learn by itself: waiting at a light then pulling away = it went green
+   (minus reaction time and cars ahead). Rolling through = it was green. */
+function learn(E, now) {
+  const f = E.res && E.res.first;
+  let T = E.trk;
+  if (T && (!f || T.id !== f.L.id)) { finishTrack(T, E); T = E.trk = null; }
+  if (!f) return;
+  if (!T) T = E.trk = { id: f.L.id, L: f.L, h: f.h, minD: Infinity, minT: now, stopT: 0, stopD: 0, moveT: 0, stopped: false, hadStop: false, sRec: false, waited: 0, cf: null, turn: f.turn, pendG: null };
+  if (f.ds > 25 && E.v > 1.5) T.h = f.h;
+  T.lastT = now; T.E = E;
+  // Remember what would have happened driving at the limit from here: for "time saved".
+  if (!T.cf && f.ok && f.ds >= 80 && E.v > 3 && E.res.lim) {
+    const vn = E.res.lim, st = predict(f.m, now + f.ds / vn * 1000);
+    const wait = st.green && st.left > 2 ? 0 : st.green ? st.left + (f.m.C - f.m.gLen) : st.left;
+    T.cf = { t0: now, wait, time: f.d / vn + (wait ? wait + 0.58 * vn : 0) };
+  }
+  if (f.d < T.minD) { T.minD = f.d; T.minT = now; }
+  if (E.v < 0.8) {
+    if (!T.stopped) { T.stopped = true; T.stopT = now; }
+    T.stopD = f.ds; T.moveT = 0;
+    if (f.ds < 60) { T.hadStop = true; if (!T.sRec) { T.sRec = true; if (S.set.auto) addObs(T.L, T.h, 'S', now, 0.5, 'auto'); } }
+  } else if (T.stopped) {
+    if (!T.moveT && E.v >= 1.5) T.moveT = now;
+    if (E.v >= 4) {
+      const mv = T.moveT || now, wait = (mv - T.stopT) / 1000;
+      if (T.stopD < 80) T.waited += wait;
+      if (S.set.auto && T.stopD < 60 && wait >= 3 && wait < 240) {
+        // Save it when we leave the light: a right turn may have been a right on red, not a green.
+        const cars = Math.max(0, Math.round((T.stopD - 4) / 7.5));
+        T.pendG = { t: mv - (2 + 2 * cars) * 1000, w: cars ? 0.35 : 0.6 };
+      }
+      T.stopped = false; T.moveT = 0; T.stopT = 0;
+    }
+  }
+}
+function finishTrack(T, E) {
+  if (T.stopped && T.stopT && T.stopD < 80) T.waited += ((T.moveT || T.lastT || T.stopT) - T.stopT) / 1000;
+  const hd = E && E.hdg != null && T.h != null ? ((E.hdg - T.h + 540) % 360) - 180 : 0;
+  const right = T.turn === 'R' || (hd > 45 && hd < 135);
+  if (T.pendG && !(right && S.set.rtor)) addObs(T.L, T.h, 'G', T.pendG.t, T.pendG.w, 'auto');
+  if (T.minD >= 40) return;
+  if (E && E.trip) {
+    if (T.hadStop) E.trip.stops++; else E.trip.green++;
+    E.trip.waited += T.waited;
+    if (T.cf) { E.trip.known++; E.trip.skip += Math.max(0, T.cf.wait - T.waited); E.trip.net += T.cf.time - (T.minT - T.cf.t0) / 1000; }
+  }
+  if (!T.hadStop && S.set.auto) addObs(T.L, T.h, 'P', T.minT, 0.5, 'auto');
+}
+
+/* ================= demo world ================= */
+function makeDemo(t0, cfg) {
+  cfg = cfg || {};
+  const lim = S.set.units === 'mph' ? 35 * 0.44704 : 56 / 3.6;
+  const base = { lat: 40, lon: -100 }, mpl = 111320 * Math.cos(40 * D2R), C = cfg.C || 70, vp = cfg.vp || 11.22;
+  // [metres along the street, seconds of green, shift from a perfect green wave]
+  const spec = cfg.spec || [[320, 30, -6], [760, 30, -14], [1180, 38, -3], [1560, 33, 1], [2120, 34, -14], [2640, 32, 12]];
+  const names = ['Oak St', 'Pine St', 'Elm St', 'Maple St', 'Cedar St', 'Birch St'];
+  const s0 = sod(t0);
+  const lights = spec.map(([x, g, sh], i) => ({
+    id: 'd' + i, x, lat: base.lat, lon: base.lon + x / mpl, name: names[i] + ' (demo)', off: 0, ms: [{ b: 90, lim }],
+    ap: [{ id: 'dA' + i, h: 90, n: 1, fixed: { conf: 'good', C, g0: (((s0 + x / vp - 8 + sh) % C) + C) % C, gLen: g, z: 99, n: 99, need: 0, acc: { hit: 0, tot: 0 } } }]
+  }));
+  const D = { demo: true, t0, t: t0, lights, obs: {}, set: { lim, minPct: 60, rtor: false }, car: { x: 0, v: 0, moving: false, stops: 0 }, end: spec[spec.length - 1][0] + 150 };
+  D.fix = () => ({ lat: base.lat, lon: base.lon + D.car.x / mpl, speed: D.car.v, heading: 90, acc: 5 });
+  return D;
+}
+function trueState(lt, t) { const m = lt.ap[0].fixed, ph = phaseOf(m, t); return ph < m.gLen ? 'G' : ph < m.gLen + 3 ? 'Y' : 'R'; }
+function physics(D, dt, follow, res) {
+  const car = D.car, lim = D.set.lim;
+  let want = lim;
+  if (follow && res) {
+    if (res.plan && (res.kind === 'go' || res.kind === 'adj')) want = res.plan.target;
+    else if (res.kind === 'red') want = clamp(res.first.ds / (res.tg + 2), 3, lim);
+    else if ((res.kind === 'near' || res.kind === 'ending') && car.v > 3) want = car.v;
+  }
+  let a = clamp((want - car.v) / 1.5, -2, 1.5);
+  const nx = D.lights.find(lt => lt.x >= car.x);
+  if (nx) {
+    const ds = nx.x - car.x, st = trueState(nx, D.t), need = car.v * car.v / (2 * Math.max(ds - 1, 0.1));
+    if (st === 'R' || (st === 'Y' && need < 3.5)) {
+      if (ds < 1.5 && car.v < 1) { a = 0; car.v = 0; }
+      else if (need > 0.9) a = Math.min(a, -need);
+    }
+  }
+  car.v = Math.max(0, car.v + a * dt);
+  car.x += car.v * dt;
+  if (car.v < 0.3 && car.x > 1) car.waited = (car.waited || 0) + dt;
+  if (car.v < 0.3 && car.moving) { car.moving = false; car.stops++; }
+  if (car.v > 2) car.moving = true;
+}
+function simulate(D, follow) {
+  const E = newEngine();
+  for (let i = 0; i < 6000 && D.car.x < D.end; i++) { D.t += 250; physics(D, 0.25, follow, E.res); engineUpdate(E, D.fix(), D.t, D); }
+  return { stops: D.car.stops, secs: (D.t - D.t0) / 1000, waited: D.car.waited || 0 };
+}
+
+/* ================= theme: dark at night or under heavy cloud ================= */
+let pos = null;
+const sky = { cloud: null, at: 0 };
+function sunElev(lat, lon, t) {
+  const d = (t - Date.UTC(2000, 0, 1, 12)) / DAY;
+  const g = (357.529 + 0.98560028 * d) * D2R, q = 280.459 + 0.98564736 * d;
+  const Lm = (q + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * D2R, e = (23.439 - 0.00000036 * d) * D2R;
+  const dec = Math.asin(Math.sin(e) * Math.sin(Lm)), ra = Math.atan2(Math.cos(e) * Math.sin(Lm), Math.cos(Lm));
+  const gmst = ((18.697374558 + 24.06570982441908 * d) % 24 + 24) % 24;
+  const H = gmst * 15 * D2R + lon * D2R - ra;
+  return Math.asin(Math.sin(lat * D2R) * Math.sin(dec) + Math.cos(lat * D2R) * Math.cos(dec) * Math.cos(H)) / D2R;
+}
+function applyTheme() {
+  const m = S.set.theme;
+  let dark;
+  if (m !== 'auto') dark = m === 'dark';
+  else if (pos) dark = sunElev(pos.lat, pos.lon, Date.now()) < 3 || (sky.cloud != null && sky.cloud >= 80);
+  else dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const t = dark ? 'dark' : 'light', root = document.documentElement;
+  if (root.dataset.theme === t) return;
+  root.dataset.theme = t;
+  document.querySelector('meta[name=theme-color]').content = dark ? '#0f1214' : '#ffffff';
+  setTiles(); drawMarkers();
+}
+async function clouds() {
+  if (!pos || S.set.theme !== 'auto' || Date.now() - sky.at < 30 * 6e4) return;
+  sky.at = Date.now();
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pos.lat.toFixed(2)}&longitude=${pos.lon.toFixed(2)}&current=cloud_cover`);
+    const j = await r.json();
+    if (j && j.current && typeof j.current.cloud_cover === 'number') { sky.cloud = j.current.cloud_cover; applyTheme(); }
+  } catch (e) {}
+}
+function setPos(lat, lon) { const first = !pos; pos = { lat, lon }; if (first) applyTheme(); clouds(); fetchShared(pos); }
+
+/* ================= UI helpers ================= */
+const U = () => S.set.units === 'mph' ? { k: 2.23694, n: 'mph' } : { k: 3.6, n: 'km/h' };
+const spd = ms => Math.round(ms * U().k);
+function fmtDist(m) {
+  if (S.set.units === 'mph') { const ft = m * 3.28084; return ft < 600 ? Math.round(ft / 10) * 10 + ' ft' : (m / 1609.34).toFixed(1) + ' mi'; }
+  return m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km';
+}
+const mmss = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
+const fmtDur = x => { x = Math.max(0, Math.round(x)); return x < 60 ? `${x} s` : `${Math.floor(x / 60)} min${x % 60 ? ` ${x % 60} s` : ''}`; };
+const TURN = { R: 'Then turn right.', L: 'Then turn left.', U: 'Then turn around.' };
+let toastT = 0;
+function toast(msg) { const t = el('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3500); }
+function modelText(m) {
+  if (!m || m.conf === 'none') return m && m.man ? 'Needs one tap of when it turns green (Watch tab).' : 'No sightings yet.';
+  if (m.drift) return 'Timing seems to have changed. Relearning.';
+  if (m.conf === 'learn') return `Learning · ${m.n} sighting${m.n === 1 ? '' : 's'} · about ${m.need} more`;
+  let s = `Repeats every ${m.C} s · green ${Math.round(m.gLen)} s${m.guessG ? ' (guess)' : ''}`;
+  if (m.hinted) s += ' · rhythm shared with nearby lights';
+  if (m.shared) s += ` · learned by ${m.shared} other GreenWave driver${m.shared === 1 ? '' : 's'}`;
+  if (m.acc.tot) s += ` · right ${m.acc.hit} of ${m.acc.tot} times`;
+  return s;
+}
+function wheel(m, now, size) {
+  const r = 38, c = TAU * r, gf = m.gLen / m.C, p = predict(m, now), ang = phaseOf(m, now) / m.C * 360;
+  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-label="${p.green ? 'Green' : 'Red'}, ${Math.ceil(p.left)} seconds left"><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--stop)" stroke-width="13"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--go)" stroke-width="13" stroke-dasharray="${(gf * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/><line x1="50" y1="19" x2="50" y2="4" stroke="var(--ink)" stroke-width="5" stroke-linecap="round" transform="rotate(${ang.toFixed(1)} 50 50)"/><text x="50" y="59" text-anchor="middle" font-size="26" font-weight="800" fill="var(--ink)">${Math.ceil(p.left)}</text></svg>`;
+}
+
+/* ================= drive screen ================= */
+const live = Object.assign(newEngine(), { on: false, watchId: null, lastFixWall: 0, sayKey: '', lastSay: 0 });
+const demo = { on: false, D: null, timer: 0, base: null, mixed: false, done: null };
+let world = S, tripDone = null, shown = { key: '', val: 0 };
+// Keep the big number steady: only change it when the new one differs by 2 or more,
+// or the old one has left the green range.
+function steady(key, val, lo, hi) {
+  if (shown.key === key && Math.abs(val - shown.val) < 2 && shown.val >= lo && shown.val <= hi) return shown.val;
+  shown = { key, val }; return val;
+}
+
+/* Icons: each state has its own shape, so colour is never the only clue. */
+const ICON = {
+  go: '<circle cx="24" cy="24" r="20"/><path d="M14 25l7 7 13-14"/>',
+  up: '<path d="M24 41V9M11 21L24 8l13 13"/>',
+  down: '<path d="M24 7v32M11 27l13 13 13-13"/>',
+  red: '<path d="M16.5 5h15L43 16.5v15L31.5 43h-15L5 31.5v-15z"/><path d="M15 24h18"/>',
+  warn: '<path d="M24 6l20 36H4z"/><path d="M24 19v10M24 35v.5"/>',
+  right: '<path d="M14 43V26a9 9 0 019-9h16"/><path d="M31 9l8 8-8 8"/>',
+  light: '<rect x="14" y="3" width="20" height="42" rx="7"/><circle cx="24" cy="13" r="3.5"/><circle cx="24" cy="24" r="3.5"/><circle cx="24" cy="35" r="3.5"/>',
+  learn: '<circle cx="24" cy="24" r="19" stroke-dasharray="5 6"/><path d="M24 24v.5"/>',
+  none: '<path d="M9 24h30"/>',
+};
+const TS = { R: 'then right', L: 'then left', U: 'then turn around' };
+function render() {
+  const driving = live.on || demo.on, done = demo.done || tripDone;
+  el('app').classList.toggle('driving', driving);
+  el('a-start').hidden = driving || !!done;
+  el('a-done').hidden = !done;
+  el('b-again').hidden = !demo.done;
+  el('hero').toggleAttribute('hidden', driving || !!done);
+  el('gauge').hidden = el('strip').hidden = !driving;
+  el('dbtns').hidden = !live.on;
+  el('d-pass').hidden = !S.set.pass;
+  el('demo').hidden = !demo.on;
+  // Status pill: while driving, only when something needs you to know.
+  let pill = '', warn = false;
+  if (live.on) {
+    if (!live.fix) pill = 'Finding GPS…';
+    else if (Date.now() - live.lastFixWall > 6000) { pill = 'GPS lost'; warn = true; }
+    else if ((live.fix.acc || 0) > 30) { pill = 'Weak GPS'; warn = true; }
+    else if (S.route && !S.route.on) { pill = 'Off route'; warn = true; }
+  } else if (!demo.on) pill = S.route ? 'Route set' : 'GPS off';
+  const gp = el('d-gps');
+  gp.textContent = pill; gp.hidden = !pill; gp.classList.toggle('warn', warn);
+  document.querySelector('.dhead').hidden = driving && !pill;
+  const A = el('adv'), big = el('a-big'), sub = el('a-sub');
+  if (!driving) { el('a-top').hidden = true; big.classList.remove('num'); el('a-unit').textContent = ''; el('a-time').hidden = true; el('a-alt').hidden = true; }
+  if (demo.done) {
+    const d = demo.done;
+    A.dataset.k = d.stops <= d.base.stops ? 'go' : 'adj';
+    big.textContent = `${d.stops} stop${d.stops === 1 ? '' : 's'}`;
+    const pl = n => `${n} stop${n === 1 ? '' : 's'}`;
+    sub.textContent = `${d.mixed ? 'Your demo run' : 'Following the tips'}: ${pl(d.stops)}, ${fmtDur(d.waited)} sitting at reds, ${mmss(d.secs)} in all. Driving at the limit: ${pl(d.base.stops)}, ${fmtDur(d.base.waited)} sitting at reds, ${mmss(d.base.secs)} in all.`;
+    el('d-name').textContent = 'Demo finished'; el('d-dist').textContent = '';
+    return;
+  }
+  if (tripDone) {
+    const t = tripDone, n = t.green + t.stops;
+    A.dataset.k = t.green >= t.stops ? 'go' : 'adj';
+    big.textContent = t.skip >= 5 ? `Saved ${fmtDur(t.skip)} at reds` : `${t.green} of ${n} green`;
+    let x = `This drive: ${n} light${n === 1 ? '' : 's'} in ${mmss(t.secs)}. ${t.green} on green, ${t.stops} stop${t.stops === 1 ? '' : 's'}${t.waited >= 1 ? ` (${fmtDur(t.waited)} waiting)` : ''}.`;
+    if (t.known) x += ` At the ${t.known} light${t.known === 1 ? '' : 's'} it knew, driving at the limit would have meant about ${fmtDur(t.skip + t.waited)} sitting at reds.` + (t.net >= 10 ? ` You got there about ${fmtDur(t.net)} sooner.` : '');
+    else x += ' Every drive teaches the app more.';
+    sub.textContent = x;
+    el('d-name').textContent = 'Drive finished'; el('d-dist').textContent = '';
+    return;
+  }
+  if (!driving) {
+    A.dataset.k = 'idle';
+    big.textContent = 'Catch the green';
+    sub.textContent = S.lights.length ? `${S.lights.length} light${S.lights.length === 1 ? '' : 's'} saved. Start a drive and get a speed that meets the next light on green.` : 'First load your town’s lights on the Map tab. Or try the demo.';
+    el('d-name').textContent = 'GreenWave'; el('d-dist').textContent = '';
+    return;
+  }
+  /* ---- driving: an icon, a few words, one big number, one short line ---- */
+  const r = live.res || { kind: 'nohdg', v: 0 }, u = U(), f = r.first;
+  el('d-name').textContent = f ? (f.L.name || 'Traffic light') : '';
+  el('d-dist').textContent = f ? fmtDist(f.ds) + ' ahead' : '';
+  let k = 'idle', ic = 'none', act = '', b = '', isNum = false, tm = null;
+  const ss = [];
+  // Countdowns get their own big line. None in the last 5 s before a green: go on the real light.
+  const redLen = () => f.m ? Math.max(1, f.m.C - f.m.gLen) : 60, greenLen = () => f.m ? Math.max(1, f.m.gLen) : 30;
+  const toGreen = t => { if (t > 5) tm = { n: Math.ceil(t), l: 'until green', fr: t / redLen() }; else ss.push('Go on green only'); };
+  live.num = null;
+  const num = slow => {
+    const lo = Math.ceil(r.plan.L * u.k), hi = Math.max(lo, Math.floor(r.plan.H * u.k));
+    isNum = true;
+    return live.num = steady(r.kind + (slow ? 's' : '') + f.L.id, spd(r.plan.target), lo, hi);
+  };
+  const planLine = () => {
+    const n = r.plan.n;
+    if (r.plan.cur && r.gEnd != null) tm = { n: Math.ceil(r.gEnd), l: 'of green left', fr: r.gEnd / greenLen() };
+    else ss.push(n > 1 ? `Green for ${n} lights` : 'Green there');
+    if (r.plan.tail) ss.push('for the driver behind');
+    if (n === 1 && TS[f.turn]) ss.push(TS[f.turn]);
+  };
+  const rt = f && f.turn === 'R' && S.set.rtor;
+  switch (r.kind) {
+    case 'nohdg': act = 'Starting'; b = 'Start moving'; break;
+    case 'none': act = 'No light ahead'; b = 'Drive as normal'; if (!S.lights.length && !demo.on) ss.push('No lights saved yet'); break;
+    case 'learn':
+      ic = 'learn'; b = 'Drive as normal';
+      if (f.m && f.m.drift) act = 'Relearning';
+      else { act = 'Learning'; if (f.m && f.m.conf === 'learn' && f.m.need) ss.push(`${f.m.need} more pass${f.m.need > 1 ? 'es' : ''} to learn it`); }
+      break;
+    case 'near': ic = 'light'; act = 'At the light'; b = 'Watch the light'; if (TS[f.turn]) ss.push(TS[f.turn]); break;
+    case 'wait':
+      ic = 'light'; act = 'Stopped'; b = 'Watch the light';
+      if (f.st.green) ss.push('Should be green');
+      else if (rt && f.ds < 40) { k = 'adj'; ic = 'right'; act = 'Right on red?'; b = 'Stop, then turn'; ss.push('Only if signs allow'); }
+      else toGreen(f.st.left);
+      break;
+    case 'ending': k = 'red'; ic = 'warn'; act = 'Green ending'; b = 'Be ready to stop'; break;
+    case 'beat': k = 'adj'; ic = 'up'; act = 'Make the green'; b = spd(r.lim); isNum = true; tm = { n: Math.ceil(r.gEnd), l: 'of green left', fr: r.gEnd / greenLen() }; ss.push('stop if yellow'); break;
+    case 'rtor': k = 'adj'; ic = 'right'; act = 'Right on red'; b = 'Stop, then turn'; ss.push('Only if signs allow'); break;
+    case 'go': k = 'go'; ic = 'go'; act = 'Hold'; b = num(false); planLine(); break;
+    case 'adj': { k = 'adj'; const sl = r.v > r.plan.H; ic = sl ? 'down' : 'up'; act = sl ? 'Ease off to' : 'Speed up to'; b = num(sl); planLine(); break; }
+    case 'red': k = 'red'; ic = 'red'; act = 'Red ahead'; b = 'Coast'; toGreen(r.tg); if (TS[f.turn]) ss.push(TS[f.turn]); break;
+  }
+  const tr = r.traffic;
+  if (tr && r.kind !== 'near') { if (tr.ratio < 0.75) ss.push('slow traffic'); if (tr.closed) ss.push('closure reported'); }
+  A.dataset.k = k;
+  el('a-top').hidden = false;
+  const ico = el('a-ico');
+  if (ico.dataset.i !== ic) { ico.dataset.i = ic; ico.innerHTML = `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">${ICON[ic]}</svg>`; }
+  el('a-act').textContent = act;
+  big.textContent = b; big.classList.toggle('num', isNum);
+  el('a-unit').textContent = isNum ? u.n : '';
+  el('a-time').hidden = !tm;
+  // Faster option, next to the tip (Settings → Show the faster option)
+  const alt = S.set.alt && !demo.on ? r.alt : null;
+  el('a-alt').hidden = !alt; el('a-alt').classList.toggle('over', !!(alt && alt.over));
+  if (alt) {
+    el('a-altn').textContent = alt.over ? 'Sooner' : `or ${spd(Math.ceil(alt.v * u.k) / u.k)} ${u.n}`;
+    el('a-altl').textContent = alt.over ? 'needs over the limit' : alt.cur ? 'to make this green' : 'for the earlier green';
+  }
+  if (tm) {
+    el('a-tn').textContent = tm.n; el('a-ts').textContent = tm.n === 1 ? 'second' : 'seconds'; el('a-tl').textContent = tm.l;
+    el('a-rf').style.strokeDashoffset = (276.5 * (1 - clamp(tm.fr, 0, 1))).toFixed(1);   // full ring = all the time there is
+  }
+  const line = ss.slice(0, 3).join(' · ');
+  sub.textContent = line ? line[0].toUpperCase() + line.slice(1) : '';
+  // bar: where the green range sits and where you are in it (no speed number: that's on your dashboard)
+  const lim = r.lim || (world.set.lim), max = lim * 1.3, pc = x => clamp(x / max * 100, 0, 100).toFixed(1) + '%';
+  el('g-needle').style.left = pc(r.v || 0);
+  el('g-lim').style.left = pc(lim);
+  el('g-limn').textContent = spd(lim); el('g-sign').classList.toggle('eu', u.n !== 'mph');
+  const known = !!r.limSrc && r.limSrc !== 'you';   // the map (or you, or other drivers) knows it
+  el('g-sign').hidden = !known; el('g-lim').hidden = !known;
+  const band = el('g-band');
+  if (r.plan) { band.hidden = false; band.style.left = pc(r.plan.L); band.style.width = (clamp(r.plan.H / max, 0, 1) * 100 - clamp(r.plan.L / max, 0, 1) * 100).toFixed(1) + '%'; } else band.hidden = true;
+  // lights ahead: lit the way you'll meet them if you follow the tip
+  const ch = r.chain || [], span = Math.max(300, (ch.length ? ch[ch.length - 1].ds : 0) * 1.15), pn = r.plan ? r.plan.n : 0;
+  el('s-lights').innerHTML = ch.map((c, i) => {
+    const x = 14 + 74 * Math.min(1, c.ds / span);
+    let st = 'u';
+    if (i < pn) st = 'g';
+    else if (i === 0 && (r.kind === 'red' || r.kind === 'rtor')) st = 'r';
+    else if (i === 0 && r.kind === 'ending') st = 'y';
+    else if (i === 0 && (r.kind === 'near' || r.kind === 'wait') && c.st) st = c.st.green ? 'g' : 'r';
+    return `<div class="sig ${st}" style="left:${x.toFixed(1)}%"><div class="head"><i></i><i></i><i></i></div><small>${i ? '' : esc(fmtDist(c.ds))}</small></div>`;
+  }).join('');
+  el('s-note').hidden = ch.length > 0;
+}
+function voice() {
+  if (!S.set.voice || !('speechSynthesis' in window)) return;
+  const r = live.res;
+  if (!r || !r.first) return;
+  let line = '';
+  if (r.kind === 'go') line = `Hold ${live.num}`;
+  else if (r.kind === 'adj') line = (r.v > r.plan.H ? 'Ease off to ' : 'Speed up to ') + live.num;
+  else if (r.kind === 'red') line = 'Red ahead. Coast.';
+  else if (r.kind === 'ending') line = 'Green ending. Be ready to stop.';
+  else if (r.kind === 'beat') line = `Up to ${spd(r.lim)} to make the green.`;
+  else if (r.kind === 'rtor') line = 'Right on red ahead. Stop first.';
+  else return;
+  const key = r.kind + ':' + r.first.L.id, now = Date.now();
+  if (key === live.sayKey || now - live.lastSay < 5000) return;
+  live.sayKey = key; live.lastSay = now;
+  try { speechSynthesis.cancel(); const t = new SpeechSynthesisUtterance(line); t.rate = 1.05; speechSynthesis.speak(t); } catch (e) {}
+}
+function unlockSpeech(text) { try { if (S.set.voice && 'speechSynthesis' in window) { const t = new SpeechSynthesisUtterance(text); t.volume = text ? 1 : 0; speechSynthesis.speak(t); } } catch (e) {} }
+/* Keep the screen on while driving or watching a light.
+   1st choice: the phone's Wake Lock. Backup for older phones: a tiny silent video on loop. */
+const awake = { want: new Set(), lock: null, vid: null, warned: false };
+function wake(on, why) {
+  why = why || 'drive';
+  if (on) awake.want.add(why); else awake.want.delete(why);
+  if (awake.want.size && S.set.awake !== false) grabWake(); else dropWake();
+}
+async function grabWake() {
+  if (awake.lock) return;
+  try {
+    if ('wakeLock' in navigator) {
+      const l = await navigator.wakeLock.request('screen');
+      awake.lock = l;
+      // The phone can drop it (low battery, app hidden). Ask again when we can.
+      l.addEventListener('release', () => { if (awake.lock === l) awake.lock = null; if (awake.want.size && S.set.awake !== false && document.visibilityState === 'visible') grabWake(); });
+      return;
+    }
+  } catch (e) {}
+  try {
+    if (!awake.vid) {
+      const v = document.createElement('video');
+      v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.muted = true; v.loop = true;
+      v.src = 'data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMrbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAlV0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAAAAABAAAAAAHNbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAgABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABeG1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAThzdGJsAAAAuHN0c2QAAAAAAAAAAQAAAKhhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2MC4zMS4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAALmF2Y0MBQsAK/+EAFmdCwArZHsBEAAADAAQAAAMACDxImSABAAVoy4PLIAAAABBwYXNwAAAAAQAAAAEAAAAUYnRydAAAAAAAAApAAAAKQAAAABhzdHRzAAAAAAAAAAEAAAACAABAAAAAABRzdHNzAAAAAAAAAAEAAAABAAAAHHN0c2MAAAAAAAAAAQAAAAEAAAACAAAAAQAAABxzdHN6AAAAAAAAAAAAAAACAAAChgAAAAoAAAAUc3RjbwAAAAAAAAABAAADWwAAAGJ1ZHRhAAAAWm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJhcHBsAAAAAAAAAAAAAAAALWlsc3QAAAAlqXRvbwAAAB1kYXRhAAAAAQAAAABMYXZmNjAuMTYuMTAwAAAACGZyZWUAAAKYbWRhdAAAAnAGBf//bNxF6b3m2Ui3lizYINkj7u94MjY0IC0gY29yZSAxNjQgcjMxMDggMzFlMTlmOSAtIEguMjY0L01QRUctNCBBVkMgY29kZWMgLSBDb3B5bGVmdCAyMDAzLTIwMjMgLSBodHRwOi8vd3d3LnZpZGVvbGFuLm9yZy94MjY0Lmh0bWwgLSBvcHRpb25zOiBjYWJhYz0wIHJlZj0zIGRlYmxvY2s9MTowOjAgYW5hbHlzZT0weDE6MHgxMTEgbWU9aGV4IHN1Ym1lPTcgcHN5PTEgcHN5X3JkPTEuMDA6MC4wMCBtaXhlZF9yZWY9MSBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTEgOHg4ZGN0PTAgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9LTIgdGhyZWFkcz0xIGxvb2thaGVhZF90aHJlYWRzPTEgc2xpY2VkX3RocmVhZHM9MCBucj0wIGRlY2ltYXRlPTEgaW50ZXJsYWNlZD0wIGJsdXJheV9jb21wYXQ9MCBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MCB3ZWlnaHRwPTAga2V5aW50PTI1MCBrZXlpbnRfbWluPTEgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAAOZYiEBb///w9FAAFPf4AAAAAGQZo4CvqA';
+      v.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none';
+      document.body.appendChild(v); awake.vid = v;
+    }
+    await awake.vid.play();
+  } catch (e) {
+    if (!awake.warned) { awake.warned = true; toast('Your phone may still lock. Turn off Auto-Lock while you drive.'); }
+  }
+}
+function dropWake() {
+  const l = awake.lock; awake.lock = null;
+  try { if (l) l.release(); } catch (e) {}
+  if (awake.vid) awake.vid.pause();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && awake.want.size && S.set.awake !== false) grabWake(); });
+
+function startDrive() {
+  if (demo.on) demoStop();
+  demo.done = null; tripDone = null;
+  if (!navigator.geolocation) { toast('This browser can’t use GPS.'); return; }
+  if (!window.isSecureContext) toast('GPS needs the app opened from an https:// link.');
+  Object.assign(live, newEngine(), { on: true, sayKey: '', autoFind: false, trip: { start: Date.now(), green: 0, stops: 0, waited: 0, skip: 0, net: 0, known: 0 } });
+  world = S;
+  live.watchId = navigator.geolocation.watchPosition(g => {
+    const c = g.coords;
+    live.lastFixWall = Date.now();
+    setPos(c.latitude, c.longitude);
+    engineUpdate(live, { lat: c.latitude, lon: c.longitude, speed: c.speed, heading: c.heading, acc: c.accuracy }, Date.now(), S);
+    liveTick(live, { lat: c.latitude, lon: c.longitude });
+    render(); voice(); moveMe();
+    // No lights saved near here yet? Load them from OpenStreetMap once.
+    if (!live.autoFind) { live.autoFind = true; if (!S.lights.some(l => dist(l, pos) < 3000)) { toast('Loading traffic lights near you…'); findLights(); } }
+  }, e => {
+    if (e.code === 1) { toast('Location is blocked. Allow it for this app in your phone settings.'); stopDrive(); }
+    else toast('Waiting for GPS…');
+  }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+  wake(true); unlockSpeech('Drive started');
+  render();
+}
+function stopDrive() {
+  if (live.watchId != null) navigator.geolocation.clearWatch(live.watchId);
+  const t = live.trip;
+  if (t && live.on && t.green + t.stops > 0) tripDone = { ...t, secs: (Date.now() - t.start) / 1000 };
+  Object.assign(live, newEngine(), { on: false, watchId: null });
+  liveStop();
+  wake(false); render(); drawMarkers();
+  syncShare(true);
+}
+setInterval(() => {
+  if (live.on && live.fix && live.hdg != null && Date.now() - live.lastFixWall > 900) {
+    live.res = evaluate(S, live.fix, live.hdg, live.v, Date.now(), S.route && S.route.on ? S.route : null, live.slow, tailGap(live.v));
+    render();
+  }
+}, 1000);
+function passengerTap(k) {
+  const f = live.res && live.res.first;
+  if (!f || live.hdg == null) { toast('No light ahead to note.'); return; }
+  addObs(f.L, live.hdg, k, Date.now(), 1, 'tap');
+  toast(`Noted: ${f.L.name || 'light'} turned ${k === 'G' ? 'green' : 'yellow'}.`);
+  if (navigator.vibrate) navigator.vibrate(30);
+}
+
+/* demo */
+function demoStart() {
+  if (live.on) stopDrive();
+  const t0 = new Date().setHours(12, 0, 0, 0);   // demo runs on its own clock
+  demo.base = simulate(makeDemo(t0), false);
+  demo.D = makeDemo(t0); demo.on = true; demo.done = null; demo.mixed = !el('dm-f').checked;
+  Object.assign(live, newEngine(), { sayKey: '' });
+  world = demo.D;
+  unlockSpeech('');
+  clearInterval(demo.timer);
+  demo.timer = setInterval(demoTick, 250);
+  wake(true); render();
+}
+function demoTick() {
+  const D = demo.D, fol = el('dm-f').checked;
+  for (let i = 0; i < 3; i++) { D.t += 250; physics(D, 0.25, fol, live.res); engineUpdate(live, D.fix(), D.t, D); }
+  el('dm-s').textContent = D.car.stops;
+  render(); voice();
+  if (D.car.x >= D.end) {
+    demo.done = { stops: D.car.stops, secs: (D.t - D.t0) / 1000, waited: D.car.waited || 0, base: demo.base, mixed: demo.mixed };
+    demoStop();
+  }
+}
+function demoStop() { clearInterval(demo.timer); demo.on = false; world = S; Object.assign(live, newEngine()); wake(false); render(); }
+
+/* ================= map ================= */
+let map = null, meDot = null, adding = false, sheetId = null;
+function setTiles() {
+  if (!window.L) return;
+  const dark = document.documentElement.dataset.theme === 'dark';
+  for (const m of [map, W.map]) {
+    if (!m) continue;
+    if (m._gwTiles) m.removeLayer(m._gwTiles);
+    m._gwTiles = window.L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark ? 'dark_all' : 'light_all'}/{z}/{x}/{y}{r}.png`, { subdomains: 'abcd', maxZoom: 20, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>' }).addTo(m);
+  }
+}
+function initMap() {
+  if (map) { map.invalidateSize(); return; }
+  if (!window.L) { el('map').innerHTML = '<div class="nomap">The map needs an internet connection the first time. Your saved lights still work.</div>'; return; }
+  map = window.L.map('map', { zoomControl: false, renderer: window.L.canvas({ tolerance: 12 }) });
+  setTiles();
+  if (pos) map.setView([pos.lat, pos.lon], 15);
+  else if (S.lights.length) map.fitBounds(window.L.latLngBounds(S.lights.map(l => [l.lat, l.lon])).pad(0.1));
+  else map.setView([39.8, -98.6], 4);
+  map.on('contextmenu', e => { closeSheet(); el('gop').hidden = true; pickAt = { lat: e.latlng.lat, lon: e.latlng.lng }; el('pick').hidden = false; });
+  map.on('click', () => { if (!el('sheet').hidden) closeSheet(); el('pick').hidden = true; });
+  drawMarkers(); moveMe(); drawRoute();
+}
+function lightStatus(lt, now) {
+  let s = 'new';
+  for (const a of lt.ap || []) { const m = modelFor(S, a, now, lt); if (isOk(m)) return 'ready'; if (m.conf !== 'none' || (S.obs[a.id] || []).length) s = 'learn'; }
+  return s;
+}
+function drawMarkers() {
+  if (!map) return;
+  const now = Date.now(), css = getComputedStyle(document.documentElement);
+  const col = { ready: css.getPropertyValue('--go').trim(), learn: css.getPropertyValue('--amb').trim(), new: css.getPropertyValue('--idle').trim() };
+  if (!map._gwLayer) map._gwLayer = window.L.layerGroup().addTo(map); else map._gwLayer.clearLayers();
+  let ready = 0, learning = 0;
+  for (const lt of S.lights) {
+    const st = lightStatus(lt, now);
+    if (st === 'ready') ready++; else if (st === 'learn') learning++;
+    window.L.circleMarker([lt.lat, lt.lon], { radius: 10, weight: 3, color: '#14181b', fillColor: col[st], fillOpacity: 1, bubblingMouseEvents: false })
+      .on('click', () => openSheet(lt.id)).addTo(map._gwLayer);
+  }
+  const R = S.route;
+  el('m-stat').textContent = adding ? 'Move the map so the red ring sits on the light' : R ? `Route: ${fmtDur(R.dur)} · ${fmtDist(R.len)} · ${R.lights.length} light${R.lights.length === 1 ? '' : 's'} on the way` : S.lights.length ? `${S.lights.length} light${S.lights.length === 1 ? '' : 's'} · ${ready} ready · ${learning} learning` : 'No lights yet. Tap “Find lights in town”.';
+}
+function moveMe() {
+  if (!map || !pos) return;
+  if (!meDot) meDot = window.L.circleMarker([pos.lat, pos.lon], { radius: 8, weight: 4, color: '#fff', fillColor: '#1d6fe0', fillOpacity: 1, interactive: false }).addTo(map);
+  else meDot.setLatLng([pos.lat, pos.lon]);
+}
+function locateOnce() {
+  return new Promise(res => {
+    if (!navigator.geolocation) return res(null);
+    navigator.geolocation.getCurrentPosition(g => { setPos(g.coords.latitude, g.coords.longitude); moveMe(); res(pos); }, () => res(null), { enableHighAccuracy: true, maximumAge: 60000, timeout: 15000 });
+  });
+}
+/* ---------- route on the map ---------- */
+let pickAt = null;
+function drawRoute(fit) {
+  const R = S.route;
+  el('m-end').hidden = !R;
+  if (!map) return;
+  if (map._gwRoute) { map.removeLayer(map._gwRoute); map._gwRoute = null; }
+  if (R) {
+    map._gwRoute = window.L.polyline(R.pts.map(p => [p.lat, p.lon]), { color: '#1d6fe0', weight: 6, opacity: 0.85, interactive: false }).addTo(map);
+    if (fit) map.fitBounds(map._gwRoute.getBounds().pad(0.08));
+  }
+  drawMarkers();
+}
+async function startRoute(dest) {
+  el('gop').hidden = true; el('pick').hidden = true;
+  el('m-stat').textContent = 'Finding a route…';
+  const from = pos || await locateOnce();
+  if (!from) { el('m-stat').textContent = 'Allow location to get a route.'; return; }
+  const rs = await getRoutes(from, dest, !!S.set.sidestreets);
+  if (!rs.length) { el('m-stat').textContent = 'Could not get a route. Check your signal and try again.'; return; }
+  S.route = bestRoute(rs, dest); save();
+  drawRoute(true); render();
+  const R = S.route, rights = R.lights.filter(x => x.turn === 'R').length;
+  toast((R.lights.length ? `Route set: ${R.lights.length} light${R.lights.length === 1 ? '' : 's'} on the way${rights ? `, ${rights} with a right turn` : ''}.` : 'Route set: no lights on the way.') + (R.gain >= 10 ? ` Took another way: about ${fmtDur(R.gain)} quicker, counting red lights.` : ''));
+}
+async function searchPlaces(q) {
+  const box = el('go-res');
+  box.textContent = 'Searching…';
+  const ref = pos || (map ? { lat: map.getCenter().lat, lon: map.getCenter().lng } : null);
+  let feats = [];
+  try {
+    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6` + (ref ? `&lat=${ref.lat.toFixed(4)}&lon=${ref.lon.toFixed(4)}` : ''));
+    const j = await r.json(); feats = (j.features || []).filter(f => f.geometry && f.geometry.coordinates);
+  } catch (e) { box.textContent = 'Could not search. Check your signal, or press and hold the map.'; return; }
+  if (!feats.length) { box.textContent = 'Nothing found. Try other words, or press and hold the map.'; return; }
+  goList = feats.map(f => { const p = f.properties || {}, [lon, lat] = f.geometry.coordinates; return { lat, lon, name: p.name || [p.housenumber, p.street].filter(Boolean).join(' ') || 'Place', where: [p.street && p.name ? p.street : '', p.city || p.town || p.village || '', p.state || ''].filter(Boolean).join(', ') }; });
+  box.innerHTML = goList.map((g, i) => `<button type="button" data-i="${i}"><span>${esc(g.name)}</span><small>${esc(g.where)}</small></button>`).join('');
+}
+let goList = [];
+function addLight(lat, lon) {
+  const lt = { id: rid('m'), lat: +lat.toFixed(6), lon: +lon.toFixed(6), name: '', off: 8, src: 'me', ap: [] };
+  S.lights.push(lt); save(); endAdd(); drawMarkers(); openSheet(lt.id);
+  toast('Light added. Give it a name if you like.');
+}
+function endAdd() { adding = false; el('cross').hidden = true; el('m-add').textContent = 'Add a light'; el('m-addx').hidden = true; drawMarkers(); }
+async function findLights() {
+  let c = pos;
+  el('m-stat').textContent = 'Finding where you are…';
+  if (!c) c = await locateOnce();
+  if (!c && map) { const m = map.getCenter(); if (map.getZoom() >= 11) c = { lat: m.lat, lon: m.lng }; }
+  if (!c) { el('m-stat').textContent = 'Allow location, or zoom the map to your town, then try again.'; return; }
+  el('m-stat').textContent = 'Asking OpenStreetMap for traffic lights…';
+  const q = `[out:json][timeout:60];node["highway"="traffic_signals"](around:6000,${c.lat.toFixed(5)},${c.lon.toFixed(5)})->.s;.s out;way(bn.s)["highway"];out geom;`;
+  let j = null;
+  for (const url of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
+    try {
+      const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      j = await r.json(); break;
+    } catch (e) {}
+  }
+  if (!j || !Array.isArray(j.elements)) { el('m-stat').textContent = 'Could not reach OpenStreetMap. Check your signal and try again.'; return; }
+  const out = mergeOsm(j);
+  fetchShared(c, true);
+  if (S.route) mapRouteLights(S.route);
+  drawMarkers();
+  if (map && S.lights.length) map.fitBounds(window.L.latLngBounds(S.lights.map(l => [l.lat, l.lon])).pad(0.05));
+  toast(out.total ? `Found ${out.total} lights. ${out.added} new.` : `No traffic lights found within ${S.set.units === 'mph' ? 'about 4 miles' : '6 km'}.`);
+  render();
+}
+function mergeOsm(j) {
+  const nodes = j.elements.filter(e => e.type === 'node' && typeof e.lat === 'number');
+  const ways = j.elements.filter(e => e.type === 'way' && e.tags && ROADS.test(e.tags.highway || ''));
+  const sig = new Set(nodes.map(n => n.id)), names = new Map(), cnt = new Map(), ms = new Map();
+  for (const w of ways) {
+    const nd = w.nodes || [], g = w.geometry || [], lim = parseMax(w.tags.maxspeed);
+    nd.forEach((id, i) => {
+      if (!sig.has(id)) return;
+      if (!names.has(id)) names.set(id, new Set());
+      if (w.tags.name) names.get(id).add(String(w.tags.name));
+      cnt.set(id, (cnt.get(id) || 0) + 1);
+      if (lim && g.length === nd.length && g.length > 1) {
+        const a = g[Math.max(0, i - 1)], b = g[Math.min(g.length - 1, i + 1)];
+        if (!ms.has(id)) ms.set(id, []);
+        ms.get(id).push({ b: Math.round(bearing(a, b)), lim: +lim.toFixed(2) });
+      }
+    });
+  }
+  const cl = [];
+  for (const nd of nodes) {
+    let c = cl.find(c => dist(c, nd) < 35);
+    if (!c) { c = { lat: nd.lat, lon: nd.lon, ids: [], names: new Set(), junc: false, ms: [] }; cl.push(c); }
+    else { const k = c.ids.length; c.lat = (c.lat * k + nd.lat) / (k + 1); c.lon = (c.lon * k + nd.lon) / (k + 1); }
+    c.ids.push(nd.id);
+    for (const s of names.get(nd.id) || []) c.names.add(s);
+    if ((cnt.get(nd.id) || 0) >= 2) c.junc = true;
+    for (const e of ms.get(nd.id) || []) if (!c.ms.some(x => x.lim === e.lim && angDiff(x.b, e.b) < 10)) c.ms.push(e);
+  }
+  let added = 0;
+  for (const c of cl) {
+    const name = [...c.names].slice(0, 2).join(' & ');
+    const ex = S.lights.find(l => dist(l, c) < 35);
+    if (ex) { if (!ex.name && name) ex.name = name; if (c.ms.length) ex.ms = c.ms; continue; }
+    const oid = 'o' + Math.min(...c.ids);
+    if ((S.gone || []).some(g => g.id === oid || dist(g, c) < 25)) continue;   // you deleted it
+    S.lights.push({ id: 'o' + Math.min(...c.ids), lat: +c.lat.toFixed(6), lon: +c.lon.toFixed(6), name, off: c.ids.length > 1 || c.junc ? 12 : 3, src: 'osm', ap: [], ...(c.ms.length ? { ms: c.ms } : {}) });
+    added++;
+  }
+  save();
+  return { total: cl.length, added };
+}
+function openSheet(id) {
+  const lt = S.lights.find(l => l.id === id);
+  if (!lt) { closeSheet(); return; }
+  sheetId = id;
+  const now = Date.now(), u = U();
+  const rows = (lt.ap || []).map(a => {
+    const m = modelFor(S, a, now, lt), ok = isOk(m);
+    return `<div class="aprow"><span class="ar">${arrow(a.h)}</span><div class="apt"><b>Cars going ${dirWord(a.h)}</b><span>${esc(modelText(m))}</span></div>${ok ? wheel(m, now, 64) : ''}</div>
+      <div class="apbtns"><button class="ghost sm" data-act="man" data-ap="${a.id}">Set timing by hand</button><button class="ghost sm" data-act="clr" data-ap="${a.id}">Forget this direction</button></div>
+      <form class="man" data-ap="${a.id}" hidden><label>Repeats every <input type="number" inputmode="numeric" name="C" min="20" max="240" value="${a.man && a.man.C ? a.man.C : ok ? m.C : ''}"> s</label><label>Green lasts <input type="number" inputmode="numeric" name="G" min="5" max="200" value="${a.man && a.man.G ? a.man.G : ok ? Math.round(m.gLen) : ''}"> s</label><button class="sm">Save</button></form>`;
+  }).join('') || '<p class="note">Nothing learned yet. Drive through it, or watch it for a few changes.</p>';
+  el('sheet').innerHTML = `<div class="sh-top"><input id="sh-name" type="text" value="${esc(lt.name)}" placeholder="Name this light" aria-label="Light name"><button class="ghost sm" data-act="close">Close</button></div>
+    ${rows}
+    <div class="row"><label for="sh-lim">Speed limit here (${u.n})<small>Yours wins. ${(lt.ms || []).length || lt.slim ? `Blank = ${lt.slim ? 'other drivers’ or the map’s' : 'the map’s'}.` : 'The map doesn’t have one here. Add it so tips use it.'}</small></label><input id="sh-lim" type="number" inputmode="numeric" placeholder="${(lt.ms || []).length ? spd(Math.min(...lt.ms.map(e => e.lim))) : ''}" value="${lt.lim ? spd(lt.lim) : ''}"></div>
+    ${lt.slim ? `<p class="note">Other GreenWave drivers say ${spd(lt.slim.v)} ${u.n} here (${lt.slim.n} ${lt.slim.n === 1 ? 'person' : 'people'}).</p>` : ''}
+    <div class="btnrow"><button class="big" data-act="watch">Watch this light</button><button class="ghost sm" data-act="del">Delete light</button>${SHARE_URL || CONTACT ? '<button class="ghost sm" data-act="rep">Report a problem</button>' : ''}</div>`;
+  el('sheet').hidden = false;
+}
+function closeSheet() { el('sheet').hidden = true; sheetId = null; }
+let delArm = 0;
+el('sheet').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const lt = S.lights.find(l => l.id === sheetId); if (!lt) return;
+  const act = b.dataset.act, ap = (lt.ap || []).find(a => a.id === b.dataset.ap);
+  if (act === 'close') closeSheet();
+  else if (act === 'rep') openReport({ lid: lt.id, lat: lt.lat, lon: lt.lon, name: lt.name, slim: lt.slim });
+  else if (act === 'watch') { W.id = lt.id; W.h = null; W.taps = []; W.last = null; closeSheet(); show('watch'); }
+  else if (act === 'man' && ap) { const f = el('sheet').querySelector(`form[data-ap="${ap.id}"]`); f.hidden = !f.hidden; }
+  else if (act === 'clr' && ap) { delete S.obs[ap.id]; lt.ap = lt.ap.filter(a => a !== ap); save(); openSheet(lt.id); drawMarkers(); }
+  else if (act === 'del') {
+    if (Date.now() - delArm > 4000) { delArm = Date.now(); b.textContent = 'Tap again to delete'; return; }
+    for (const a of lt.ap || []) delete S.obs[a.id];
+    (S.gone = S.gone || []).push({ id: lt.id, lat: lt.lat, lon: lt.lon, me: lt.src === 'me' });
+    if (S.gone.length > 1000) S.gone.splice(0, S.gone.length - 1000);
+    S.lights = S.lights.filter(l => l !== lt); save(); closeSheet(); drawMarkers(); render(); syncSoon();
+  }
+});
+el('sheet').addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target, lt = S.lights.find(l => l.id === sheetId), ap = lt && (lt.ap || []).find(a => a.id === f.dataset.ap);
+  if (!ap) return;
+  const C = Math.round(+f.C.value), G = Math.round(+f.G.value);
+  if (C >= 20 && C <= 240) ap.man = { C, ...(G >= 5 && G < C ? { G } : {}) }; else delete ap.man;
+  save(); openSheet(lt.id); drawMarkers();
+  toast(ap.man ? 'Saved. One tap of “Turned green” on the Watch tab sets when it starts.' : 'Cleared. Back to learning by itself.');
+});
+el('sheet').addEventListener('change', e => {
+  const lt = S.lights.find(l => l.id === sheetId); if (!lt) return;
+  if (e.target.id === 'sh-name') { lt.name = e.target.value.trim().slice(0, 60); lt.named = true; save(); syncSoon(); }
+  if (e.target.id === 'sh-lim') { const v = +e.target.value; if (v > 0) lt.lim = v / U().k; else delete lt.lim; save(); syncSoon(); }
+});
+
+/* ================= watch a light ================= */
+const W = { id: null, h: null, taps: [], last: null, map: null, mk: null, mapFor: null };
+function initWatchMap() {
+  if (W.map || !window.L) return;
+  W.map = window.L.map('wmap', { zoomControl: false, attributionControl: true });
+  W.map.setView([39.8, -98.6], 4);
+  setTiles();
+}
+function renderWatch() {
+  if (!W.id && S.lights.length) {
+    const ref = pos || (map ? { lat: map.getCenter().lat, lon: map.getCenter().lng } : null);
+    if (ref) { let best = null, bd = 400; for (const lt of S.lights) { const d = dist(ref, lt); if (d < bd) { bd = d; best = lt; } } if (best) W.id = best.id; }
+  }
+  const lt = S.lights.find(l => l.id === W.id);
+  el('w-name').textContent = lt ? (lt.name || 'Traffic light') : 'Watch a light';
+  el('w-body').hidden = !lt; el('w-empty').hidden = !!lt;
+  if (!lt) return;
+  initWatchMap();
+  if (W.map) {
+    W.map.invalidateSize();
+    if (W.mapFor !== lt.id) {
+      W.map.setView([lt.lat, lt.lon], 18);
+      if (W.mk) W.mk.remove();
+      W.mk = window.L.circleMarker([lt.lat, lt.lon], { radius: 9, weight: 3, color: '#14181b', fillColor: '#f2a900', fillOpacity: 1, interactive: false }).addTo(W.map);
+      W.mapFor = lt.id;
+    }
+  }
+  el('rose').innerHTML = [0, 45, 90, 135, 180, 225, 270, 315].map(h => `<button data-h="${h}" aria-pressed="${W.h === h}" class="${matchAp(lt, h) ? 'known' : ''}" style="--p:${h + 180}deg" aria-label="Cars going ${dirWord(h)}">${arrow(h)}</button>`).join('');
+  el('w-hint').textContent = W.h == null ? '1. Tap the arrow for the way cars drive toward this light.' : `Watching the light for cars going ${dirWord(W.h)}.`;
+  watchStat();
+}
+function watchStat() {
+  const lt = S.lights.find(l => l.id === W.id); if (!lt) return;
+  const now = Date.now();
+  el('w-since').textContent = W.last ? `${W.last.k === 'G' ? 'Green' : 'Yellow'} ${Math.round((now - W.last.t) / 1000)} s ago` : 'Wait for a change';
+  const ap = W.h != null ? matchAp(lt, W.h) : null, m = ap ? modelFor(S, ap, now, lt) : null;
+  if (isOk(m)) {
+    el('w-model').textContent = `Got it: repeats every ${m.C} s, green for ${Math.round(m.gLen)} s.${m.guessG ? ' Tap yellow too, to learn how long green lasts.' : ' More rounds make it surer.'}`;
+    el('w-wheel').innerHTML = wheel(m, now, 96);
+  } else {
+    el('w-model').textContent = W.taps.length ? `${W.taps.length} tap${W.taps.length > 1 ? 's' : ''} so far. Keep tapping every change.` : '2. Tap each time it changes, for 2 or 3 rounds.';
+    el('w-wheel').innerHTML = '';
+  }
+}
+function watchTap(k) {
+  const lt = S.lights.find(l => l.id === W.id); if (!lt) return;
+  if (W.h == null) { toast('First tap the arrow for the way the cars go.'); return; }
+  const t = Date.now(), ap = addObs(lt, W.h, k, t, 1, 'tap');
+  W.taps.push({ ap: ap.id, t, k }); W.last = { t, k };
+  if (navigator.vibrate) navigator.vibrate(30);
+  renderWatch();
+}
+el('rose').addEventListener('click', e => { const b = e.target.closest('button[data-h]'); if (!b) return; W.h = +b.dataset.h; renderWatch(); });
+el('w-g').onclick = () => watchTap('G');
+el('w-y').onclick = () => watchTap('R');
+el('w-undo').onclick = () => {
+  const u = W.taps.pop(); if (!u) { toast('Nothing to undo.'); return; }
+  const list = S.obs[u.ap] || [], i = list.findIndex(o => o.t === u.t && o.k === u.k && o.src === 'tap');
+  if (i >= 0) list.splice(i, 1);
+  save(); W.last = W.taps.length ? W.taps[W.taps.length - 1] : null; renderWatch();
+};
+el('w-pick').onclick = () => show('map');
+setInterval(() => { if (cur === 'watch') watchStat(); }, 500);
+
+/* ================= settings ================= */
+function renderSet() {
+  const u = U();
+  for (const b of el('s-units').children) b.setAttribute('aria-pressed', b.dataset.v === S.set.units);
+  for (const b of el('s-theme').children) b.setAttribute('aria-pressed', b.dataset.v === S.set.theme);
+  el('s-min').value = S.set.minPct; el('s-minp').textContent = S.set.minPct + '%'; el('s-minu').textContent = u.n;
+  if (document.activeElement !== el('s-mina')) el('s-mina').value = S.set.minAbs > 0 ? spd(S.set.minAbs) : '';
+  // Examples: what the slowest tip would be on a few streets.
+  el('s-minv').textContent = (u.n === 'mph' ? [25, 35, 45] : [40, 60, 80]).map(x => `${x} ${u.n} street: ${spd(minFor(S, x / u.k))}`).join(' · ');
+  for (const b of el('s-yel').children) b.setAttribute('aria-pressed', (b.dataset.v === 'aggr') === !!S.set.push);
+  el('s-yelv').textContent = S.set.push ? 'Aggressive: if you can get there before yellow at or under the limit, it says “Make the green”.' : 'Chill: it says “Be ready to stop” and eases you off.';
+  el('s-tape').classList.toggle('on', !SHARE_URL);
+  el('s-tsense').checked = S.set.tsense !== false; el('s-pass').checked = !!S.set.pass; el('s-side').checked = !!S.set.sidestreets; el('s-alt').checked = !!S.set.alt;
+  el('s-share').checked = shareOn(); el('s-share').disabled = !SHARE_URL;
+  el('s-together').checked = shareOn() && !!S.set.together; el('s-together').disabled = !shareOn();
+  el('s-reprow').hidden = !SHARE_URL && !CONTACT;
+  const sh = S.shared;
+  el('s-shv').textContent = !SHARE_URL ? 'Not turned on for this app yet. It needs a small free server (see the README).'
+    : 'Sends your fixes and the light timings your phone learned. Never your drives.' + (shareOn() && sh ? ` Updated ${new Date(sh.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}: ${sh.n} light${sh.n === 1 ? '' : 's'} from others nearby.` : ''); if (document.activeElement !== el('s-tt')) el('s-tt').value = S.set.ttKey || '';
+  el('s-voice').checked = S.set.voice; el('s-auto').checked = S.set.auto; el('s-awake').checked = S.set.awake !== false; el('s-rtor').checked = !!S.set.rtor;
+  const obs = Object.values(S.obs).reduce((a, l) => a + l.length, 0);
+  el('s-count').textContent = `${S.lights.length} light${S.lights.length === 1 ? '' : 's'} and ${obs} sighting${obs === 1 ? '' : 's'} saved on this phone only. Add the app to your home screen so your phone keeps them.`;
+}
+el('s-units').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.set.units = b.dataset.v; S.set.lim = autoLim(S.set.units); save(); renderSet(); render(); };
+el('s-theme').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.set.theme = b.dataset.v; save(); renderSet(); applyTheme(); clouds(); };
+el('s-min').oninput = e => { S.set.minPct = +e.target.value; save(); renderSet(); };
+el('s-mina').onchange = e => { const v = +e.target.value; S.set.minAbs = v > 0 ? v / U().k : 0; save(); renderSet(); };
+el('s-yel').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.set.push = b.dataset.v === 'aggr'; save(); renderSet(); };
+el('s-voice').onchange = e => { S.set.voice = e.target.checked; save(); };
+el('s-auto').onchange = e => { S.set.auto = e.target.checked; save(); };
+el('s-rtor').onchange = e => { S.set.rtor = e.target.checked; save(); };
+el('s-tsense').onchange = e => { S.set.tsense = e.target.checked; save(); };
+el('s-pass').onchange = e => { S.set.pass = e.target.checked; save(); };
+el('s-side').onchange = e => { S.set.sidestreets = e.target.checked; save(); };
+el('s-alt').onchange = e => { S.set.alt = e.target.checked; save(); render(); };
+el('s-share').onchange = e => {
+  S.set.share = e.target.checked; save();
+  if (S.set.share) { syncShare(false); fetchShared(pos || (map ? (c => ({ lat: c.lat, lon: c.lng }))(map.getCenter()) : null) || S.lights[0], true); }
+  else { liveStop(); unapplyShared(); drawMarkers(); render(); }
+  renderSet();
+};
+el('s-together').onchange = e => { S.set.together = e.target.checked; save(); if (!S.set.together) liveStop(); };
+el('s-rep').onclick = () => {
+  const c = pos || (map ? (m => ({ lat: m.lat, lon: m.lng }))(map.getCenter()) : null) || S.lights[0];
+  if (!c) { toast('Load your lights or allow location first, so the report says where.'); return; }
+  openReport({ lat: c.lat, lon: c.lon });
+};
+/* Report a problem: goes to the app owner's server (if set up) and/or opens an email or link to them. */
+let repAt = null;
+function openReport(at) {
+  repAt = at;
+  el('rep-where').textContent = at.name ? `At: ${at.name}` : at.lid ? 'At this light' : 'Around where you are';
+  el('rep-note').value = '';
+  el('rep').hidden = false;
+}
+el('rep-x').onclick = () => { el('rep').hidden = true; };
+el('rep-go').onclick = () => {
+  const at = repAt; if (!at) return;
+  const what = (document.querySelector('input[name=rw]:checked') || {}).value || 'other', note = el('rep-note').value.trim().slice(0, 500);
+  const label = { lim: 'Wrong speed limits from other drivers', name: 'Wrong or rude light names', timing: 'Tips here are often wrong', gone: 'Lights missing or added wrongly', other: 'Something else' }[what];
+  let sent = false;
+  if (SHARE_URL) {
+    sent = true;
+    fetch(SHARE_URL + '/v1/flag', { method: 'POST', headers: { 'content-type': 'text/plain' }, keepalive: true,
+      body: JSON.stringify({ u: installId(), lid: at.lid || null, lat: +at.lat.toFixed(4), lon: +at.lon.toFixed(4), what, note }) })
+      .then(r => toast(r.ok ? 'Sent. Thanks for helping.' : 'Couldn’t send it. Try again later.')).catch(() => toast('Couldn’t send it. Check your signal.'));
+  }
+  if (CONTACT) {
+    sent = true;
+    const where = `https://www.openstreetmap.org/?mlat=${at.lat.toFixed(5)}&mlon=${at.lon.toFixed(5)}#map=18/${at.lat.toFixed(5)}/${at.lon.toFixed(5)}`;
+    const body = [`Problem: ${label}`, note && `Details: ${note}`, at.name && `Light: ${at.name}`, at.lid && `Light ID: ${at.lid}`,
+      at.slim && `Other drivers' speed limit there: ${spd(at.slim.v)} ${U().n} (${at.slim.n})`, `Where: ${where}`].filter(Boolean).join('\n');
+    const subj = 'GreenWave problem report' + (at.name ? `: ${at.name}` : '');
+    if (/^https?:\/\//i.test(CONTACT)) window.open(CONTACT, '_blank', 'noopener');
+    else if (/^[^@\s]+@[^@\s]+$/.test(CONTACT)) location.href = `mailto:${CONTACT}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+  }
+  el('rep').hidden = true;
+  if (!sent) toast('Reporting isn’t set up for this app.');
+};
+el('s-tt').onchange = e => { S.set.ttKey = e.target.value.trim(); TT.cache.clear(); TT.bad = ''; TT.until = 0; el('s-ttv').textContent = ''; save(); };
+el('s-ttc').onclick = async () => {
+  const key = (el('s-tt').value || '').trim(), out = el('s-ttv'), u = U();
+  if (key !== (S.set.ttKey || '')) { S.set.ttKey = key; TT.cache.clear(); TT.bad = ''; TT.until = 0; save(); }
+  if (!key) { out.textContent = 'Paste a key first.'; return; }
+  // Check it on a road: your last GPS spot, else the map's center, else your first saved light.
+  const c = live.fix || (map ? (m => ({ lat: m.lat, lon: m.lng }))(map.getCenter()) : null) || S.lights[0];
+  if (!c) { out.textContent = 'Load your lights on the Map tab first.'; return; }
+  out.textContent = 'Checking…';
+  try {
+    const x = await ttFetch(key, c.lat, c.lon);
+    out.textContent = `It works. Traffic there now: ${spd(x.cur)} ${u.n} (usually ${spd(x.free)}).`;
+  } catch (err) {
+    out.textContent = err.status === 401 || err.status === 403 ? 'TomTom said no to that key. Copy it again from your TomTom account.'
+      : err.status === 429 ? 'Too many checks today. Try again tomorrow.'
+      : err.status === 400 ? 'Key looks fine, but no road was found there. Try again from the road.'
+      : 'Couldn’t reach TomTom. Check your signal.';
+  }
+};
+el('s-awake').onchange = e => { S.set.awake = e.target.checked; save(); if (!S.set.awake) dropWake(); else if (awake.want.size) grabWake(); };
+el('s-backup').onclick = () => {
+  const { ttKey, ...set } = S.set;   // your TomTom key stays on this phone
+  const blob = new Blob([JSON.stringify({ ...S, set })], { type: 'application/json' }), a = document.createElement('a');
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  a.href = URL.createObjectURL(blob); a.download = `greenwave-backup-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+};
+el('s-restore').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    if (!j || !Array.isArray(j.lights) || typeof j.obs !== 'object') throw new Error('bad');
+    S = { lights: j.lights, obs: j.obs, set: { ...defaults().set, ...j.set, ttKey: S.set.ttKey, intro: true } };
+    world = S; mcache.clear(); save(); renderSet(); drawMarkers(); render();
+    toast(`Loaded ${S.lights.length} lights.`);
+  } catch (err) { toast('That file is not a GreenWave backup.'); }
+  e.target.value = '';
+};
+let wipeArm = 0;
+el('s-wipe').onclick = e => {
+  if (Date.now() - wipeArm > 4000) { wipeArm = Date.now(); e.target.textContent = 'Tap again to delete all'; return; }
+  S = defaults(); S.set.intro = true; world = S; mcache.clear(); save();
+  e.target.textContent = 'Delete everything'; renderSet(); drawMarkers(); render(); toast('All lights deleted.');
+};
+
+/* ================= views & wiring ================= */
+let cur = 'drive';
+function show(v) {
+  if (cur === 'watch' && v !== 'watch') syncShare(true);
+  cur = v;
+  wake(v === 'watch', 'watch');
+  for (const s of document.querySelectorAll('.view')) s.classList.toggle('on', s.id === 'v-' + v);
+  for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-current', b.dataset.v === v);
+  if (v === 'map') { initMap(); drawMarkers(); }
+  if (v === 'watch') renderWatch();
+  if (v === 'set') renderSet();
+  if (v === 'drive') render();
+}
+document.querySelector('nav').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) show(b.dataset.v); };
+// First drive: a short "before you go" list. After that, straight in.
+el('b-start').onclick = () => { if (S.set.ck) startDrive(); else el('ck').hidden = false; };
+el('ck-go').onclick = () => { S.set.ck = true; save(); el('ck').hidden = true; startDrive(); };
+el('ck-x').onclick = () => { el('ck').hidden = true; };
+// End = press and hold for 1 s, so a bump or a stray tap can't end the drive.
+// (With a keyboard or switch control, Enter ends it at once.)
+{
+  const hb = el('b-stop');
+  let ht = 0, held = false;
+  const off = () => { clearTimeout(ht); hb.classList.remove('ing'); };
+  hb.addEventListener('pointerdown', () => { off(); held = false; hb.classList.add('ing'); ht = setTimeout(() => { off(); held = true; stopDrive(); }, 1000); });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) hb.addEventListener(ev, off);
+  hb.addEventListener('contextmenu', e => e.preventDefault());
+  hb.addEventListener('click', e => { if (e.detail === 0) stopDrive(); else if (!held) toast('Press and hold to end the drive.'); held = false; });
+}
+// Touching the screen while moving: a gentle nudge (at most every 30 s).
+let eyesT = 0;
+el('v-drive').addEventListener('pointerdown', e => {
+  if (!live.on || live.v < 4 || e.target.closest('#b-stop, .pass')) return;
+  if (Date.now() - eyesT > 30000) { eyesT = Date.now(); toast(S.set.voice ? 'Eyes on the road. Tips are spoken out loud.' : 'Eyes on the road.'); }
+});
+el('b-demo').onclick = () => { tripDone = null; demoStart(); };
+el('b-again').onclick = demoStart;
+el('b-done').onclick = () => { demo.done = null; tripDone = null; render(); };
+el('dm-x').onclick = () => { demo.done = null; demoStop(); };
+el('dm-f').onchange = () => { demo.mixed = true; };
+el('b-g').onclick = () => passengerTap('G');
+el('b-y').onclick = () => passengerTap('R');
+el('m-find').onclick = findLights;
+el('m-add').onclick = () => {
+  if (!map) return;
+  if (!adding) { adding = true; closeSheet(); el('cross').hidden = false; el('m-add').textContent = 'Put light here'; el('m-addx').hidden = false; drawMarkers(); return; }
+  const c = map.getCenter(); addLight(c.lat, c.lng);
+};
+el('m-addx').onclick = endAdd;
+el('m-go').onclick = () => { closeSheet(); el('pick').hidden = true; el('gop').hidden = false; el('go-q').focus(); };
+el('go-x').onclick = () => { el('gop').hidden = true; };
+el('gop').addEventListener('submit', e => { e.preventDefault(); const q = el('go-q').value.trim(); if (q) searchPlaces(q); });
+el('go-res').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) { const g = goList[+b.dataset.i]; startRoute({ lat: g.lat, lon: g.lon, name: g.name }); } });
+el('pk-go').onclick = () => { if (pickAt) startRoute({ ...pickAt, name: 'Pinned spot' }); };
+el('pk-add').onclick = () => { el('pick').hidden = true; if (pickAt) addLight(pickAt.lat, pickAt.lon); };
+el('pk-x').onclick = () => { el('pick').hidden = true; };
+el('m-end').onclick = () => { S.route = null; save(); drawRoute(); render(); toast('Route ended.'); };
+el('m-me').onclick = async () => { const p = pos || await locateOnce(); if (p && map) map.setView([p.lat, p.lon], 16); else if (!p) toast('Could not get your location.'); };
+el('i-ok').onclick = () => { S.set.intro = true; save(); el('intro').hidden = true; };
+el('intro').hidden = !!S.set.intro;
+
+applyTheme();
+setInterval(() => { applyTheme(); clouds(); }, 60000);
+try {
+  if (navigator.permissions) navigator.permissions.query({ name: 'geolocation' }).then(p => {
+    if (p.state === 'granted') navigator.geolocation.getCurrentPosition(g => { setPos(g.coords.latitude, g.coords.longitude); moveMe(); if (map && !S.lights.length) map.setView([pos.lat, pos.lon], 15); }, () => {}, { maximumAge: 6e5, timeout: 15000 });
+  }).catch(() => {});
+} catch (e) {}
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+render();
+
+window.GW = { awake, TT, ttUrl, senseSlow, LV, SH, syncShare, fetchShared, unapplyShared, applyShared, shareItems, sharedModel, limFor, bucket, tailGap, lightWait, bestRoute, fit, predict, windows, plan, evaluate, engineUpdate, newEngine, makeDemo, simulate, physics, trueState, mergeOsm, sunElev, sod, addObs, modelFor, state: () => S, live, show };
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+# GreenWave server settings for Cloudflare. Steps are in README.md (this folder).
+name = "greenwave-share"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# The shared layer's database. Paste your D1 database ID below (README step 3).
+[[d1_databases]]
+binding = "DB"
+database_name = "greenwave"
+database_id = "PASTE-YOUR-D1-DATABASE-ID-HERE"
+
+# "Drive together": one small live room per ~2 km area. Nothing is stored.
+[[durable_objects.bindings]]
+name = "LIVE"
+class_name = "Live"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Live"]
+
+[vars]
+# How many different people must agree before a fix (speed limit, name, deleted light) is shared. 1 = just one.
+MIN_AGREE = "1"
+# Optional: only let your copy of the app use this server. Remove the # and put your app's address.
+# ORIGIN = "https://yourname.github.io"
