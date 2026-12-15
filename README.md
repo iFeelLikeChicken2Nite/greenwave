@@ -86,4 +86,4 @@ When it's done you only paste its address into `config.js`.
 - `leaflet.js`, `leaflet.css` – the map library (Leaflet 1.9.4, BSD-2 license)
 - `server/` – the optional sharing server for Cloudflare (`worker.js`, `wrangler.toml`, setup steps in `README.md`)
 
-Map data © OpenStreetMap contributors. Map tiles © CARTO. Weather for the Auto look: Open-Meteo. Search: Photon by Komoot. Routes: OSRM. Live traffic (optional): TomTom.
+Map data and tiles © OpenStreetMap contributors. Weather for the Auto look: Open-Meteo. Search: Photon by Komoot. Routes: OSRM. Live traffic (optional): TomTom.

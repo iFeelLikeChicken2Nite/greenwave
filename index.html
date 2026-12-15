@@ -38,6 +38,7 @@ input[type=range]{accent-color:var(--go);width:160px;min-height:44px}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
 .sw:checked{background:var(--go)}.sw:checked::after{left:25px}
 .note{color:var(--sub);font-size:15px;margin:6px 0}
+.gw-dark{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
 .ver{font-size:12px;opacity:.7;text-align:center;margin:18px 0 4px}
 #app{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
 .views{position:relative;min-height:0}
@@ -373,7 +374,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
     </ol>
     <h2>Safety</h2>
     <p>Use a phone mount. Don’t touch the phone while you drive. Tips are guesses. The real light, the speed limit and the road always come first.</p>
-    <p class="note">Map data © OpenStreetMap contributors. Map tiles © CARTO. Weather for the Auto look from Open-Meteo. Search by Photon, routes by OSRM, live traffic (if you add a key) by TomTom.</p>
+    <p class="note">Map data and tiles © OpenStreetMap contributors. Weather for the Auto look from Open-Meteo. Search by Photon, routes by OSRM, live traffic (if you add a key) by TomTom.</p>
     <p class="note ver" id="s-ver"></p>
   </div>
 </section>
@@ -1624,7 +1625,8 @@ function setTiles() {
   for (const m of [map, W.map]) {
     if (!m) continue;
     if (m._gwTiles) m.removeLayer(m._gwTiles);
-    m._gwTiles = window.L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark ? 'dark_all' : 'light_all'}/{z}/{x}/{y}{r}.png`, { subdomains: 'abcd', maxZoom: 20, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>' }).addTo(m);
+    // OpenStreetMap's own tiles: free, no key. Dark look = the same tiles, inverted.
+    m._gwTiles = window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: dark ? 'gw-dark' : '', attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(m);
   }
 }
 function initMap() {
