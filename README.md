@@ -23,7 +23,7 @@ GitHub Pages gives you one for free.
 
 1. **Map** tab: tap **Find lights in town**. It loads every traffic light near you from OpenStreetMap.
 2. Put the phone in a mount and turn the volume up. Then tap **Start driving** on the **Drive** tab. Menus hide while you drive.
-3. One glance tells you what to do. Each tip has its own color and shape:
+3. One glance tells you what to do. Each instruction has its own color and shape:
    - **Green, check mark, "Hold 30"**: keep this speed, you'll get a green.
    - **Yellow, arrow, "Speed up to 35"** or **"Ease off to 25"**: change speed a little.
    - **Red, stop shape, "Coast"**: you won't make this one.
@@ -38,18 +38,18 @@ GitHub Pages gives you one for free.
 
 ## Extras
 
-- **Route**: Map tab, tap **Go to…** and type a place. Or press and hold a spot on the map. Tips then follow your route, including the lights where you turn.
+- **Route**: Map tab, tap **Go to…** and type a place. Or press and hold a spot on the map. Instructions then follow your route, including the lights where you turn.
 - **Side streets**: Settings → **Use side streets when quicker** (off). With a route, it compares up to 3 ways, adds the time you'd likely sit at red lights, and takes the quickest. That may be through neighborhoods. It says so when it picks another way.
 - **Right on red**: with a route, if you turn right at a light that will be red, it says so instead of making you slow down for a green. Settings → **Right on red is OK where I drive**. Only where legal. Always stop fully first.
 - **Green about to end**: it always warns you and shows the seconds left.
 - **While approaching yellows** (Settings): **Chill** says "Be ready to stop". **Aggressive** says "Make the green" when you can get there before yellow at or under the limit (or the 30 mph / 50 km/h guess where the map has no limit).
-- **Show the faster option** (Settings, off): next to the tip, also shows how fast you'd need to go to make an earlier green, like "or 30 mph for the earlier green". It never shows a number over the limit; then it says "Sooner needs over the limit".
+- **Show the faster option** (Settings, off): next to the instruction, also shows how fast you'd need to go to make an earlier green, like "or 30 mph for the earlier green". It never shows a number over the limit; then it says "Sooner needs over the limit".
 - **Countdowns** are big, with a ring that empties as the seconds run out.
-- **Slowest speed I'll drive** (Settings): a number (like 20 mph) and a % of the speed limit. Tips never ask for less than either. Where the limit is at or under your number, only the % counts.
-- **Slow traffic**: Settings → **Notice slow traffic I'm in** (on). If you can't get near the limit, tips stick to what traffic allows and leave time for the queue at the light.
+- **Slowest speed I'll drive** (Settings): a number (like 20 mph) and a % of the speed limit. Instructions never ask for less than either. Where the limit is at or under your number, only the % counts.
+- **Slow traffic**: Settings → **Notice slow traffic I'm in** (on). If you can't get near the limit, instructions stick to what traffic allows and leave time for the queue at the light.
 - **Live traffic ahead** (optional): get a free key at developer.tomtom.com, paste it in Settings, tap **Check**. The app then asks TomTom about the road just before each light (your spot near the light is sent to TomTom). It asks at most once every 15 seconds and caps itself at 2,000 a day, to stay inside the free allowance.
 - **Screen stays on** while driving or watching a light. Settings → **Keep the screen on**. If your phone still locks, turn off Auto-Lock in the phone's settings while you drive.
-- **Speed limits** come from the map. If the map has none, no limit sign shows and tips guess 30 mph (50 km/h). Tap a light on the map to add or fix its limit. Your fix always wins.
+- **Speed limits** come from the map. If the map has none, the limit sign shows -- and instructions guess 30 mph (50 km/h). Tap the sign, or a light on the map, to add or fix its limit. Your fix always wins.
 - **Deleted lights stay deleted**, even when you tap **Find lights in town** again.
 - **Turn the phone sideways** for a wide layout.
 
@@ -66,13 +66,13 @@ When it's done you only paste its address into `config.js`.
 
 ## Good to know
 
-- Tips aim for the speed limit when that makes the green. They never say to go over it.
+- Instructions aim for the speed limit when that makes the green. They never say to go over it.
 - At a red, it counts down only until the last 5 seconds. Then it says "Go on green only", so nobody starts on the app's guess.
 - Tapping the screen while moving shows "Eyes on the road". Passenger buttons are off unless you turn them on in Settings.
 
 - It works best on lights with a steady rhythm. Lights that react to cars, or change their timing by time of day, take longer to learn.
 - Everything is saved on your phone only (unless you turn on sharing, see above). Use **Settings → Save a backup file** now and then. (Your TomTom key is not put in the backup.)
-- It checks itself. If a light starts getting it wrong, it stops giving tips there and relearns.
+- It checks itself. If a light starts getting it wrong, it stops giving instructions there and relearns.
 - Route, search and live traffic need signal. Route uses free OpenStreetMap routing (routing.openstreetmap.de, or OSRM), search uses Photon.
 - Safety: don't touch the phone while driving. The real light, the speed limit and the road always come first.
 

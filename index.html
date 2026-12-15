@@ -263,7 +263,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
   </div>
   <div class="demo" id="demo" hidden>
     <span>Demo drive</span>
-    <label><input type="checkbox" id="dm-f" class="sw" checked> Follow tips</label>
+    <label><input type="checkbox" id="dm-f" class="sw" checked> Follow instructions</label>
     <span>Stops: <b id="dm-s">0</b></span>
     <button id="dm-x" class="sm">Exit demo</button>
   </div>
@@ -344,17 +344,17 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
   <div class="set">
     <h1>Settings</h1>
     <div class="row"><label>Units</label><div class="seg" id="s-units"><button data-v="mph">mph</button><button data-v="kmh">km/h</button></div></div>
-    <div class="row col"><label for="s-mina">Slowest speed I’ll drive<small>Tips never ask you to go slower than either of these. Where the limit is at or under your number, only the % is used.</small></label>
+    <div class="row col"><label for="s-mina">Slowest speed I’ll drive<small>Instructions never ask you to go slower than either of these. Where the limit is at or under your number, only the % is used.</small></label>
       <div class="minrow"><span>At least</span><input id="s-mina" type="number" inputmode="numeric" min="0" max="80" placeholder="Off" aria-label="Slowest speed"><span id="s-minu">mph</span></div>
       <div class="minrow"><span>and</span><input id="s-min" type="range" min="40" max="95" step="5" aria-label="Percent of the speed limit"><b id="s-minp">80%</b><span>of the limit</span></div>
       <small id="s-minv"></small></div>
-    <div class="row"><label for="s-voice">Say tips out loud</label><input id="s-voice" type="checkbox" class="sw"></div>
+    <div class="row"><label for="s-voice">Say instructions out loud</label><input id="s-voice" type="checkbox" class="sw"></div>
     <div class="row"><label for="s-auto">Learn lights as I drive</label><input id="s-auto" type="checkbox" class="sw"></div>
     <div class="row col"><label>While approaching yellows<small id="s-yelv"></small></label><div class="seg seg2" id="s-yel" role="group" aria-label="While approaching yellows"><button data-v="chill">Chill</button><button data-v="aggr">Aggressive</button></div></div>
-    <div class="row"><label for="s-alt">Show the faster option<small>Next to the tip, also shows how fast you’d need to go to make an earlier green. Never a number over the limit: if it would take more, it says so.</small></label><input id="s-alt" type="checkbox" class="sw"></div>
+    <div class="row"><label for="s-alt">Show the faster option<small>Next to the instruction, also shows how fast you’d need to go to make an earlier green. Never a number over the limit: if it would take more, it says so.</small></label><input id="s-alt" type="checkbox" class="sw"></div>
     <div class="row"><label for="s-rtor">Right on red is OK where I drive<small>With a route: it tells you when a right on red beats waiting. Only where legal and no sign says no. Always stop fully first.</small></label><input id="s-rtor" type="checkbox" class="sw"></div>
     <div class="row"><label for="s-side">Use side streets when quicker<small>With a route: compares up to 3 ways, counts the time you’d likely sit at red lights, and takes the quickest. It may go through neighborhoods.</small></label><input id="s-side" type="checkbox" class="sw"></div>
-    <div class="row"><label for="s-tsense">Notice slow traffic I’m in<small>If you can’t get near the limit, tips use the speed traffic allows and leave time for the queue at the light</small></label><input id="s-tsense" type="checkbox" class="sw"></div>
+    <div class="row"><label for="s-tsense">Notice slow traffic I’m in<small>If you can’t get near the limit, instructions use the speed traffic allows and leave time for the queue at the light</small></label><input id="s-tsense" type="checkbox" class="sw"></div>
     <div class="row col"><label for="s-tt">Live traffic ahead (optional)<small>Paste a free TomTom key to see slowdowns before you reach them. Get one at developer.tomtom.com. Your spot near the next light is sent to TomTom.</small></label>
       <div class="keyrow"><input id="s-tt" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="TomTom API key"><button id="s-ttc" class="ghost sm">Check</button></div><small id="s-ttv" aria-live="polite"></small></div>
     <div class="row"><label for="s-pass">Passenger buttons on the drive screen<small>“Turned green”, “Turned yellow” and “Turned red”, for a passenger to tap. Off keeps the screen simple.</small></label><input id="s-pass" type="checkbox" class="sw"></div>
@@ -383,13 +383,13 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
       <li>Faster: on the Map, tap a light, then “Watch this light”, and tap each time a light changes for 2 or 3 rounds. Then it knows that light right away.</li>
       <li>Once it knows a light, the Drive screen shows a speed that gets you there on green. It aims for the limit when that works, and never goes over it. It reads limits from the map when it can.</li>
       <li>Lights on the same street often share a rhythm. Once it knows one, nearby lights learn faster.</li>
-      <li>It checks itself. If a light starts getting it wrong, it stops giving tips there and relearns.</li>
-      <li>Slow traffic: if you can’t get near the limit, tips stick to speeds traffic allows and leave time for the queue to clear. With a free TomTom key it can see slowdowns before you reach them.</li>
+      <li>It checks itself. If a light starts getting it wrong, it stops giving instructions there and relearns.</li>
+      <li>Slow traffic: if you can’t get near the limit, instructions stick to speeds traffic allows and leave time for the queue to clear. With a free TomTom key it can see slowdowns before you reach them.</li>
       <li>With sharing on, a light it hasn’t learned yet can use timing other GreenWave drivers learned. It checks that timing against what you see, and drops it if it’s wrong for you.</li>
       <li>Works best on lights with a steady rhythm. Lights that react to cars, or change plans by time of day, take longer and may stay “Learning”.</li>
     </ol>
     <h2>Safety</h2>
-    <p>Use a phone mount. Don’t touch the phone while you drive. Tips are guesses. The real light, the speed limit and the road always come first.</p>
+    <p>Use a phone mount. Don’t touch the phone while you drive. Instructions are guesses. The real light, the speed limit and the road always come first.</p>
     <p class="note">Map data and tiles © OpenStreetMap contributors. Weather for the Auto look from Open-Meteo. Search by Photon, routes by OSRM, live traffic (if you add a key) by TomTom.</p>
     <p class="note ver" id="s-ver"></p>
   </div>
@@ -408,7 +408,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
     <h1>GreenWave</h1>
     <p class="lead">It learns the traffic lights in your town. Then it tells you a speed that gets you to the next light on green.</p>
     <ol>
-      <li>Put your phone in a mount. Don’t touch it while you drive. It speaks each tip, and the screen is made to read in one quick look.</li>
+      <li>Put your phone in a mount. Don’t touch it while you drive. It speaks each instruction, and the screen is made to read in one quick look.</li>
       <li>It learns by itself as you drive. A passenger can tap to help.</li>
       <li>It’s a good guess, not a promise. The real light, the speed limit and the road always come first.</li>
     </ol>
@@ -420,7 +420,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
     <h1>Before you go</h1>
     <ol class="cklist">
       <li><b>Mount the phone</b> where you can see it with a quick look, not in your lap.</li>
-      <li><b>Turn the volume up.</b> It says each tip out loud, so you rarely need to look.</li>
+      <li><b>Turn the volume up.</b> It says each instruction out loud, so you rarely need to look.</li>
       <li><b>Set a route now</b> if you want one (Map tab), so you don’t have to fiddle with it on the road.</li>
       <li><b>To end a drive,</b> press and hold the End button. Best done when stopped.</li>
       <li><b>The real light comes first.</b> Go only on green, even if the app says it should be green.</li>
@@ -435,12 +435,12 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
     <div class="repw" role="radiogroup" aria-label="What’s wrong">
       <label><input type="radio" name="rw" value="lim" checked> Wrong speed limits from other drivers</label>
       <label><input type="radio" name="rw" value="name"> Wrong or rude light names</label>
-      <label><input type="radio" name="rw" value="timing"> Tips here are often wrong</label>
+      <label><input type="radio" name="rw" value="timing"> Instructions here are often wrong</label>
       <label><input type="radio" name="rw" value="gone"> Lights missing, or added where there are none</label>
       <label><input type="radio" name="rw" value="other"> Something else</label>
     </div>
     <textarea id="rep-note" rows="4" maxlength="500" placeholder="What did you see? (optional)"></textarea>
-    <p class="note">Tip: a speed limit you set for a light yourself (Map tab, tap the light) always wins on your phone.</p>
+    <p class="note">Note: a speed limit you set for a light yourself (Map tab, tap the light) always wins on your phone.</p>
     <div class="arow"><button id="rep-go" class="big">Send</button><button id="rep-x" class="ghost">Cancel</button></div>
   </div>
 </div>
@@ -483,7 +483,7 @@ const usLike = /^(en-(US|GB|LR)|my)/i.test(navigator.language || 'en-US');
 function defaults() {
   return { lights: [], obs: {}, set: { units: usLike ? 'mph' : 'kmh', lim: autoLim(usLike ? 'mph' : 'kmh'), minPct: 90, minAbs: usLike ? 25 / 2.23694 : 40 / 3.6, alt: false, voice: true, auto: true, awake: true, push: false, pass: false, ck: false, share: false, together: false, sidestreets: false, tsense: true, ttKey: '', rtor: /^en-(US|CA)/i.test(navigator.language || 'en-US'), theme: 'auto', intro: false, reach: 32187 } };
 }
-// Used only for the tips where the map has no speed limit (no sign is shown then): 30 mph or 50 km/h.
+// Used only for the instructions where the map has no speed limit (no sign is shown then): 30 mph or 50 km/h.
 function autoLim(units) { return units === 'mph' ? 30 * 0.44704 : 50 / 3.6; }
 function load() {
   try {
@@ -616,7 +616,7 @@ function fit(list, now, man) {
   let hit = 0, tot = 0;
   for (const e of ev) if (e.k === 'P' || e.k === 'S') { if (hitOf(e)) hit++; tot++; }
   // Self-check: if the last few checks at this time of day since the last watch mostly missed,
-  // the light's timing has probably changed. Stop giving tips until it relearns.
+  // the light's timing has probably changed. Stop giving instructions until it relearns.
   const lastTap = ev.reduce((a, e) => e.src === 'tap' ? Math.max(a, e.t) : a, 0);
   const near = t => { let d = Math.abs(sod(t) - sod(now)); d = Math.min(d, 86400 - d); return now - t < 6 * 3600e3 || d <= 5400; };
   const recent = ev.filter(e => (e.k === 'P' || e.k === 'S') && e.t > lastTap && near(e.t)).sort((a, b) => b.t - a.t).slice(0, 8);
@@ -946,7 +946,7 @@ function speedSets(m, d, now, push, q) {
 }
 function plan(chain, v, now, lim, vmin, push, q, tail) {
   // Aim for the green window closest to the limit itself,
-  // so the tips don't keep you crawling to catch a later green.
+  // so the instructions don't keep you crawling to catch a later green.
   const pref = lim;
   const pick = set => {
     let iv = null, dd = Infinity;
@@ -986,8 +986,8 @@ function trafficFor(world, f, slow, lim, now) {
   if (slow && slow.v < lim * 0.75 && (!t || slow.v < t.v)) t = { ...t, v: slow.v, ratio: slow.v / lim, src: 'you' };
   return t;
 }
-// Slowest speed a tip may ask for: your number and your % of the limit, whichever is higher.
-// Where the limit is at or under your number, only the % counts (tips never go over the limit).
+// Slowest speed an instruction may ask for: your number and your % of the limit, whichever is higher.
+// Where the limit is at or under your number, only the % counts (instructions never go over the limit).
 function minFor(world, lim) {
   const p = lim * world.set.minPct / 100, a = +world.set.minAbs || 0;
   return a > 0 && a < lim - 1 ? Math.max(a, p) : p;
@@ -996,13 +996,13 @@ function minFor(world, lim) {
    speeding up normally (1.5 m/s²) and getting there 1 s before yellow. Never a number over the limit. */
 function fasterOpt(r, now) {
   const f = r.first, m = f.m, d = f.ds, v = r.v, lim = r.lim, ac = 1.5;
-  const T = r.plan ? d / Math.max(0.5, r.plan.target) : Infinity;   // when the main tip gets you there
+  const T = r.plan ? d / Math.max(0.5, r.plan.target) : Infinity;   // when the main instruction gets you there
   let w = null;
   for (const x of windows(m, now, 8)) {
     if (x.b - 1 <= 0.5) continue;
     if (T === Infinity) { w = x; break; }   // "Be ready to stop": the green that's ending
     if (x.b - 1 >= T) break;
-    w = x;                                   // the latest green that ends before the tip gets you there
+    w = x;                                   // the latest green that ends before the instruction gets you there
   }
   if (!w) return null;
   const end = w.b - 1;
@@ -1076,7 +1076,7 @@ function evaluate0(world, fix, hdg, v, now, R, slow, tail) {
   }
   let pl = plan(chain, v, now, top, vmin, push, q);
   // Drive together: a GreenWave driver right behind you? If going a little faster (never over the
-  // limit) gets them through the green too, the tip says so.
+  // limit) gets them through the green too, the instruction says so.
   if (pl && tail) {
     const p2 = plan(chain, v, now, top, vmin, push, q, tail);
     if (p2 && p2.n >= pl.n) {   // must not cost you any of your own greens
@@ -1224,7 +1224,7 @@ function noteFlash(L, t) {
     const nh = ev.map(e => (e.h + 6) % 24);   // hours counted from 6 PM, so the night doesn't wrap
     const a = Math.min(...nh), b = Math.max(...nh);
     L.fl = { s: (a - 6 + 24) % 24, e: (b + 1 - 6 + 24) % 24, by: 'auto' };
-    toast(`${L.name || 'A light'} seems to flash late at night. No tips there at those hours.`);
+    toast(`${L.name || 'A light'} seems to flash late at night. No instructions there at those hours.`);
   }
   save();
 }
@@ -1447,7 +1447,7 @@ function render() {
     A.dataset.k = d.stops <= d.base.stops ? 'go' : 'adj';
     big.textContent = `${d.stops} stop${d.stops === 1 ? '' : 's'}`;
     const pl = n => `${n} stop${n === 1 ? '' : 's'}`;
-    sub.textContent = `${d.mixed ? 'Your demo run' : 'Following the tips'}: ${pl(d.stops)}, ${fmtDur(d.waited)} sitting at reds, ${mmss(d.secs)} in all. Driving at the limit: ${pl(d.base.stops)}, ${fmtDur(d.base.waited)} sitting at reds, ${mmss(d.base.secs)} in all.`;
+    sub.textContent = `${d.mixed ? 'Your demo run' : 'Following the instructions'}: ${pl(d.stops)}, ${fmtDur(d.waited)} sitting at reds, ${mmss(d.secs)} in all. Driving at the limit: ${pl(d.base.stops)}, ${fmtDur(d.base.waited)} sitting at reds, ${mmss(d.base.secs)} in all.`;
     el('d-name').textContent = 'Demo finished'; el('d-dist').textContent = '';
     return;
   }
@@ -1500,7 +1500,7 @@ function render() {
       if (f.m && f.m.drift) act = 'Relearning';
       else { act = 'Learning'; if (f.m && f.m.conf === 'learn' && f.m.need) ss.push(`${f.m.need} more pass${f.m.need > 1 ? 'es' : ''} to learn it`); }
       break;
-    case 'flash': ic = 'light'; act = 'Flashing light'; b = 'No tip here now'; break;
+    case 'flash': ic = 'light'; act = 'Flashing light'; b = 'No instruction here now'; break;
     case 'near': ic = 'light'; act = 'At the light'; b = 'Watch the light'; if (TS[f.turn]) ss.push(TS[f.turn]); break;
     case 'wait':
       ic = 'light'; act = 'Stopped'; b = 'Watch the light';
@@ -1525,7 +1525,7 @@ function render() {
   big.textContent = b; big.classList.toggle('num', isNum);
   el('a-unit').textContent = isNum ? u.n : '';
   el('a-time').hidden = !tm;
-  // Faster option, next to the tip (Settings → Show the faster option)
+  // Faster option, next to the instruction (Settings → Show the faster option)
   const alt = S.set.alt && !demo.on ? r.alt : null;
   el('a-alt').hidden = !alt; el('a-alt').classList.toggle('over', !!(alt && alt.over));
   if (alt) {
@@ -1547,7 +1547,7 @@ function render() {
   el('g-sign').hidden = false; el('g-lim').hidden = !known;   // no limit known: the sign shows -- and a tap sets it
   const band = el('g-band');
   if (r.plan) { band.hidden = false; band.style.left = pc(r.plan.L); band.style.width = (clamp(r.plan.H / max, 0, 1) * 100 - clamp(r.plan.L / max, 0, 1) * 100).toFixed(1) + '%'; } else band.hidden = true;
-  // lights ahead: lit the way you'll meet them if you follow the tip
+  // lights ahead: lit the way you'll meet them if you follow the instruction
   const ch = r.chain || [], span = Math.max(300, (ch.length ? ch[ch.length - 1].ds : 0) * 1.15), pn = r.plan ? r.plan.n : 0;
   el('s-lights').innerHTML = ch.map((c, i) => {
     const x = 14 + 74 * Math.min(1, c.ds / span);
@@ -1953,10 +1953,10 @@ function openSheet(id) {
   }).join('') || '<p class="note">Nothing learned yet. Drive through it, or watch it for a few changes.</p>';
   el('sheet').innerHTML = `<div class="sh-top">${canName(lt) ? `<input id="sh-name" type="text" value="${esc(lt.name)}" placeholder="Name this light" aria-label="Light name">` : `<b class="sh-nm">${esc(lt.name || 'Traffic light')}</b>`}<button class="ghost sm" data-act="close">Close</button></div>
     ${rows}
-    <div class="row"><label for="sh-lim">Speed limit here (${u.n})<small>Yours wins. ${(lt.ms || []).length || lt.slim ? `Blank = ${lt.slim ? 'other drivers’ or the map’s' : 'the map’s'}.` : 'The map doesn’t have one here. Add it so tips use it.'}</small></label><input id="sh-lim" type="number" inputmode="numeric" placeholder="${(lt.ms || []).length ? spd(Math.min(...lt.ms.map(e => e.lim))) : ''}" value="${lt.lim ? spd(lt.lim) : ''}"></div>
+    <div class="row"><label for="sh-lim">Speed limit here (${u.n})<small>Yours wins. ${(lt.ms || []).length || lt.slim ? `Blank = ${lt.slim ? 'other drivers’ or the map’s' : 'the map’s'}.` : 'The map doesn’t have one here. Add it so instructions use it.'}</small></label><input id="sh-lim" type="number" inputmode="numeric" placeholder="${(lt.ms || []).length ? spd(Math.min(...lt.ms.map(e => e.lim))) : ''}" value="${lt.lim ? spd(lt.lim) : ''}"></div>
     ${lt.slim ? `<p class="note">Other GreenWave drivers say ${spd(lt.slim.v)} ${u.n} here (${lt.slim.n} ${lt.slim.n === 1 ? 'person' : 'people'}).</p>` : ''}
     <div class="row col"><label class="ckl"><input id="sh-fl" type="checkbox"${lt.fl ? ' checked' : ''}> Flashes late at night</label>
-      <small class="note">${lt.fl && lt.fl.by === 'auto' ? 'Noticed by itself from your short stops here at night. ' : ''}During these hours it gives no tips here and learns nothing.</small>
+      <small class="note">${lt.fl && lt.fl.by === 'auto' ? 'Noticed by itself from your short stops here at night. ' : ''}During these hours it gives no instructions here and learns nothing.</small>
       ${lt.fl ? `<div class="minrow"><span>From</span><select id="sh-fls">${hourOpts(lt.fl.s)}</select><span>to</span><select id="sh-fle">${hourOpts(lt.fl.e)}</select></div>` : ''}</div>
     <div class="btnrow"><button class="big" data-act="watch">Watch this light</button><button class="ghost sm" data-act="del">Delete light</button>${SHARE_URL ? '<button class="ghost sm" data-act="rep">Report a problem</button>' : ''}</div>`;
   el('sheet').hidden = false;
@@ -2082,7 +2082,7 @@ function renderSet() {
   for (const b of el('s-theme').children) b.setAttribute('aria-pressed', b.dataset.v === S.set.theme);
   el('s-min').value = S.set.minPct; el('s-minp').textContent = S.set.minPct + '%'; el('s-minu').textContent = u.n;
   if (document.activeElement !== el('s-mina')) el('s-mina').value = S.set.minAbs > 0 ? spd(S.set.minAbs) : '';
-  // Examples: what the slowest tip would be on a few streets.
+  // Examples: what the slowest instruction would be on a few streets.
   el('s-minv').textContent = (u.n === 'mph' ? [25, 35, 45] : [40, 60, 80]).map(x => `${x} ${u.n} street: ${spd(minFor(S, x / u.k))}`).join(' · ');
   for (const b of el('s-yel').children) b.setAttribute('aria-pressed', (b.dataset.v === 'aggr') === !!S.set.push);
   el('s-yelv').textContent = S.set.push ? 'Aggressive: if you can get there before yellow at or under the limit, it says “Make the green”.' : 'Chill: it says “Be ready to stop” and eases you off.';
@@ -2172,7 +2172,7 @@ el('rep-x').onclick = () => { el('rep').hidden = true; };
 el('rep-go').onclick = () => {
   const at = repAt; if (!at) return;
   const what = (document.querySelector('input[name=rw]:checked') || {}).value || 'other', note = el('rep-note').value.trim().slice(0, 500);
-  const label = { lim: 'Wrong speed limits from other drivers', name: 'Wrong or rude light names', timing: 'Tips here are often wrong', gone: 'Lights missing or added wrongly', other: 'Something else' }[what];
+  const label = { lim: 'Wrong speed limits from other drivers', name: 'Wrong or rude light names', timing: 'Instructions here are often wrong', gone: 'Lights missing or added wrongly', other: 'Something else' }[what];
   let sent = false;
   if (SHARE_URL) {
     sent = true;
@@ -2273,7 +2273,7 @@ el('s-inst').onclick = async () => {
 // OLED care: nudge the whole screen by a pixel or two every minute so nothing sits on the same pixels for hours.
 setInterval(() => { const r = () => Math.round(Math.random() * 4 - 2) + 'px'; const a = document.getElementById('app'); a.style.setProperty('--sx', r()); a.style.setProperty('--sy', r()); }, 60000);
 let splashStop = false;
-// Random tips at the bottom of the loading screen.
+// "Did you know?" lines at the bottom of the loading screen.
 const TIPS = [
   'Use of this app could make drivers behind you very angry. Don’t get got!',
   'Enable Aggressive mode in settings to beat yellows instead of submitting to them!',
@@ -2284,12 +2284,12 @@ const TIPS = [
   'Right on red legal where you drive? Turn it on in settings and it’ll tell you when turning beats waiting.',
   'Teach one light and its neighbors on the same street catch on faster.',
   'A free TomTom key in settings lets the app spot traffic jams before you’re in them.',
-  'Tips are spoken out loud. Turn the volume up and keep your eyes on the road.',
+  'Instructions are spoken out loud. Turn the volume up and keep your eyes on the road.',
   'Switching phones? Save a backup file in settings first, or your lights stay behind.',
   'Want a bigger net? Find lights can reach 15, 20 or 30 miles. Pick in settings.'
 ];
 let tipT = 0;
-function showTip() { const t = el('splash-tip'), cur = t.dataset.i; let i; do i = Math.floor(Math.random() * TIPS.length); while (TIPS.length > 1 && String(i) === cur); t.dataset.i = i; t.innerHTML = `<b>Tip</b>${esc(TIPS[i])}`; }
+function showTip() { const t = el('splash-tip'), cur = t.dataset.i; let i; do i = Math.floor(Math.random() * TIPS.length); while (TIPS.length > 1 && String(i) === cur); t.dataset.i = i; t.innerHTML = `<b>Did you know?</b>${esc(TIPS[i])}`; }
 async function beginDrive() {
   const bs = el('b-start');
   if (!S.lights.length && !live.finding) {
@@ -2349,7 +2349,7 @@ el('limp-x').onclick = () => { el('limp').hidden = true; };
 let eyesT = 0;
 el('v-drive').addEventListener('pointerdown', e => {
   if (!live.on || live.v < 4 || e.target.closest('#b-stop, .pass, #g-sign')) return;
-  if (Date.now() - eyesT > 30000) { eyesT = Date.now(); toast(S.set.voice ? 'Eyes on the road. Tips are spoken out loud.' : 'Eyes on the road.'); }
+  if (Date.now() - eyesT > 30000) { eyesT = Date.now(); toast(S.set.voice ? 'Eyes on the road. Instructions are spoken out loud.' : 'Eyes on the road.'); }
 });
 el('b-demo').onclick = () => { tripDone = null; demoStart(); };
 el('b-again').onclick = demoStart;
