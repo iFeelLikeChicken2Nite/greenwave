@@ -140,7 +140,7 @@ nav button[aria-current=true]{color:var(--ink);box-shadow:inset 0 3px 0 var(--in
 .sig small{font-size:18px;font-weight:800;color:var(--ink);white-space:nowrap}
 .snote{position:absolute;left:52px;top:28px;margin:0;color:var(--sub);font-size:14px;font-weight:600}
 .dbtns{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:10px 16px max(14px,env(safe-area-inset-bottom))}
-.tg{background:var(--go);color:#fff}.ty{background:var(--amb);color:#14181b}
+.tg{background:var(--go);color:#fff}.ty{background:var(--amb);color:#14181b}.tr{background:var(--stop);color:#fff}
 .demo{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 16px;background:var(--ink);color:var(--bg);font-weight:700}
 .demo label{display:flex;align-items:center;gap:8px;min-height:44px}
 .demo button{min-height:40px;background:var(--bg);color:var(--ink)}
@@ -180,8 +180,8 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
 .rose button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .rose button.known::after{content:"";position:absolute;top:2px;right:2px;width:11px;height:11px;border-radius:50%;background:var(--go);box-shadow:0 0 0 2px var(--bg)}
 .whint{margin:10px 16px 0;font-weight:600}
-.wbtns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:12px 16px}
-.wbtns button{min-height:86px;font-size:20px}
+.wbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px 16px}
+.wbtns button{min-height:86px;font-size:18px;line-height:1.2;padding:0 8px;text-align:center}
 .wstat{display:flex;gap:16px;align-items:center;padding:0 16px 16px}
 .wstat>div:last-child{flex:1;display:flex;flex-direction:column;gap:4px}
 #w-since{font-weight:800;font-size:20px}
@@ -323,7 +323,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
   <div id="w-body">
     <div class="wmapbox"><div id="wmap"></div><div class="rose" id="rose"></div></div>
     <p class="whint" id="w-hint">1. Tap the arrow for the way cars drive toward this light.</p>
-    <div class="wbtns"><button id="w-g" class="tg">Turned green</button><button id="w-y" class="ty">Turned yellow</button></div>
+    <div class="wbtns"><button id="w-g" class="tg">Turned green</button><button id="w-y" class="ty">Turned yellow</button><button id="w-r" class="tr">Turned red</button></div>
     <div class="wstat"><div id="w-wheel"></div><div><div id="w-since">Wait for a change</div><div id="w-model" class="note">2. Tap each time it changes, for 2 or 3 rounds.</div><div class="wact"><button id="w-undo" class="ghost sm">Undo last tap</button><button id="w-done" class="sm" hidden>Done</button></div></div></div>
   </div>
   <div class="wempty" id="w-empty" hidden>
@@ -491,7 +491,7 @@ const arrow = h => `<svg viewBox="0 0 24 24" width="24" height="24" style="trans
 
 /* ================= light timing model =================
    Each light has "approaches" (one per direction of travel).
-   Sightings: G = went green, R = went yellow (green ended),
+   Sightings: G = went green, R = went yellow (green ended), X = went red (Watch tab),
    P = drove through without stopping, S = had to stop.
    We look for the cycle length C (whole seconds) and the phase
    (seconds after local midnight, mod C) that best line up the sightings. */
@@ -527,6 +527,13 @@ function fit(list, now, man) {
   const ev = [];
   for (const o of list || []) { if (o.t > now + 6e4) continue; const ww = evWeight(o, now); if (ww > 0.02) ev.push({ ...o, s: sod(o.t), ww }); }
   const G = ev.filter(e => e.k === 'G'), Rd = ev.filter(e => e.k === 'R'), P = ev.filter(e => e.k === 'P');
+  // Red taps: yellow lasts from a yellow tap to the red tap after it. A red tap with no yellow tap
+  // just before it still tells us when green ended: one yellow-length earlier.
+  const X = ev.filter(e => e.k === 'X'), yl = [];
+  for (const x of X) { const y = Rd.find(r => x.t - r.t >= 1500 && x.t - r.t <= 9000); x.y = y ? (x.t - y.t) / 1000 : 0; if (x.y) yl.push(x.y); }
+  yl.sort((a, b) => a - b);
+  const yLen = yl.length ? yl[yl.length >> 1] : 4, yKnown = yl.length > 0;
+  for (const x of X) if (!x.y) { const t = x.t - yLen * 1000; Rd.push({ ...x, k: 'R', t, s: sod(t) }); }
   const n = G.length + Rd.length + P.length;
   if (!G.length && !Rd.length && P.length < 4) return { conf: 'none', n, need: Math.max(1, 3 - n), man: !!man.C };
   const diffs = [...tapDiffs(G), ...tapDiffs(Rd)];
@@ -588,7 +595,7 @@ function fit(list, now, man) {
   const recent = ev.filter(e => (e.k === 'P' || e.k === 'S') && e.t > lastTap && near(e.t)).sort((a, b) => b.t - a.t).slice(0, 8);
   const drift = recent.length >= 4 && recent.filter(hitOf).length / recent.length < 0.6;
   if (drift) { conf = 'learn'; need = Math.max(need, 3); }
-  return { conf, C, g0, gLen, z, n, need, guessG, amb, drift, acc: { hit, tot }, man: !!man.C };
+  return { conf, C, g0, gLen, z, n, need, guessG, amb, drift, acc: { hit, tot }, man: !!man.C, yLen, yKnown };
 }
 const isOk = m => !!m && (m.conf === 'ok' || m.conf === 'good');
 const phaseOf = (m, t) => (((sod(t) - m.g0) % m.C) + m.C) % m.C;
@@ -1906,10 +1913,10 @@ function renderWatch() {
 function watchStat() {
   const lt = S.lights.find(l => l.id === W.id); if (!lt) return;
   const now = Date.now();
-  el('w-since').textContent = W.last ? `${W.last.k === 'G' ? 'Green' : 'Yellow'} ${Math.round((now - W.last.t) / 1000)} s ago` : 'Wait for a change';
+  el('w-since').textContent = W.last ? `${({ G: 'Green', R: 'Yellow', X: 'Red' })[W.last.k]} ${Math.round((now - W.last.t) / 1000)} s ago` : 'Wait for a change';
   const ap = W.h != null ? matchAp(lt, W.h) : null, m = ap ? modelFor(S, ap, now, lt) : null;
   if (isOk(m)) {
-    el('w-model').textContent = `Got it: repeats every ${m.C} s, green for ${Math.round(m.gLen)} s.${m.guessG ? ' Tap yellow too, to learn how long green lasts.' : ' More rounds make it surer.'}`;
+    el('w-model').textContent = `Got it: repeats every ${m.C} s, green for ${Math.round(m.gLen)} s${m.yKnown ? `, yellow for ${Math.round(m.yLen)} s` : ''}.${m.guessG ? ' Tap yellow too, to learn how long green lasts.' : ' More rounds make it surer.'}`;
     el('w-wheel').innerHTML = wheel(m, now, 96);
   } else {
     el('w-model').textContent = W.taps.length ? `${W.taps.length} tap${W.taps.length > 1 ? 's' : ''} so far. Keep tapping every change.` : '2. Tap each time it changes, for 2 or 3 rounds.';
@@ -1928,6 +1935,7 @@ function watchTap(k) {
 el('rose').addEventListener('click', e => { const b = e.target.closest('button[data-h]'); if (!b) return; W.h = +b.dataset.h; renderWatch(); });
 el('w-g').onclick = () => watchTap('G');
 el('w-y').onclick = () => watchTap('R');
+el('w-r').onclick = () => watchTap('X');
 el('w-undo').onclick = () => {
   const u = W.taps.pop(); if (!u) { toast('Nothing to undo.'); return; }
   const list = S.obs[u.ap] || [], i = list.findIndex(o => o.t === u.t && o.k === u.k && o.src === 'tap');
