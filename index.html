@@ -1564,8 +1564,8 @@ function startDrive() {
     engineUpdate(live, { lat: c.latitude, lon: c.longitude, speed: c.speed, heading: c.heading, acc: c.accuracy }, Date.now(), S);
     liveTick(live, { lat: c.latitude, lon: c.longitude });
     render(); voice(); moveMe();
-    // No lights saved near here yet? Load them from OpenStreetMap once.
-    if (!live.autoFind) { live.autoFind = true; if (!S.lights.some(l => dist(l, pos) < 3000)) { toast('Loading traffic lights near you…'); findLights(); } }
+    // Getting near the edge of the area loaded so far (or no lights here yet)? Load the next area by itself.
+    autoFind();
   }, e => {
     if (e.code === 1) { toast('Location is blocked. Allow it for this app in your phone settings.'); stopDrive(); }
     else toast('Waiting for GPS…');
@@ -1724,7 +1724,25 @@ function endAdd() { adding = false; el('cross').hidden = true; el('m-add').textC
 // How far "Find lights" reaches, in meters: about 4, 10 and 20 miles.
 const REACH = [6000, 16000, 32000];
 const reachTxt = m => S.set.units === 'mph' ? `${Math.round(m / 1609.344)} mi` : `${Math.round(m / 1000)} km`;
-async function findLights() {
+// Areas already loaded from OpenStreetMap: { lat, lon, r } in meters.
+function covered(p) {
+  const A = S.areas || [];
+  if (A.length) return A.some(a => dist(a, p) < a.r - 3000);
+  return S.lights.some(l => dist(l, p) < 3000);   // from before areas were kept
+}
+function autoFind() {
+  if (!pos || live.finding || covered(pos)) return;
+  if (live.findTry && Date.now() - live.findTry < 120000) return;   // failed or no signal: try again in 2 min
+  live.findTry = Date.now();
+  toast('Loading traffic lights ahead…');
+  findLights(true);
+}
+async function findLights(auto) {
+  if (live.finding) return;
+  live.finding = true;
+  try { await findLightsNow(auto === true); } finally { live.finding = false; }
+}
+async function findLightsNow(auto) {
   let c = pos;
   el('m-stat').textContent = 'Finding where you are…';
   if (!c) c = await locateOnce();
@@ -1743,10 +1761,12 @@ async function findLights() {
   }
   if (!j || !Array.isArray(j.elements)) { el('m-stat').textContent = 'Could not reach OpenStreetMap. Check your signal and try again.'; return; }
   const out = mergeOsm(j);
+  S.areas = [...(S.areas || []), { lat: +c.lat.toFixed(4), lon: +c.lon.toFixed(4), r: reach }].slice(-60); save();
   fetchShared(c, true);
   if (S.route) mapRouteLights(S.route);
   drawMarkers();
-  if (map && S.lights.length) map.fitBounds(window.L.latLngBounds(S.lights.map(l => [l.lat, l.lon])).pad(0.05));
+  if (map && S.lights.length && !auto) map.fitBounds(window.L.latLngBounds(S.lights.map(l => [l.lat, l.lon])).pad(0.05));
+  if (auto) { if (out.added) toast(`Loaded ${out.added} more lights.`); render(); return; }
   toast(out.total ? `Found ${out.total} lights. ${out.added} new.` : `No traffic lights found within ${reachTxt(S.set.reach || 16000)}.`);
   render();
 }
