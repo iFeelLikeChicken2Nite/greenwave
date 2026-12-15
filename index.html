@@ -2273,7 +2273,7 @@ el('s-inst').onclick = async () => {
 // OLED care: nudge the whole screen by a pixel or two every minute so nothing sits on the same pixels for hours.
 setInterval(() => { const r = () => Math.round(Math.random() * 4 - 2) + 'px'; const a = document.getElementById('app'); a.style.setProperty('--sx', r()); a.style.setProperty('--sy', r()); }, 60000);
 let splashStop = false;
-// "Did you know?" lines at the bottom of the loading screen.
+// Short hints at the bottom of the loading screen, shown on their own with no label.
 const TIPS = [
   'Use of this app could make drivers behind you very angry. Don’t get got!',
   'Enable Aggressive mode in settings to beat yellows instead of submitting to them!',
@@ -2289,7 +2289,7 @@ const TIPS = [
   'Want a bigger net? Find lights can reach 15, 20 or 30 miles. Pick in settings.'
 ];
 let tipT = 0;
-function showTip() { const t = el('splash-tip'), cur = t.dataset.i; let i; do i = Math.floor(Math.random() * TIPS.length); while (TIPS.length > 1 && String(i) === cur); t.dataset.i = i; t.innerHTML = `<b>Did you know?</b>${esc(TIPS[i])}`; }
+function showTip() { const t = el('splash-tip'), cur = t.dataset.i; let i; do i = Math.floor(Math.random() * TIPS.length); while (TIPS.length > 1 && String(i) === cur); t.dataset.i = i; t.textContent = TIPS[i]; }
 async function beginDrive() {
   const bs = el('b-start');
   if (!S.lights.length && !live.finding) {
