@@ -469,7 +469,7 @@ const rid = p => p + Math.random().toString(36).slice(2, 9);
 const KEY = 'greenwave.v1';
 const usLike = /^(en-(US|GB|LR)|my)/i.test(navigator.language || 'en-US');
 function defaults() {
-  return { lights: [], obs: {}, set: { units: usLike ? 'mph' : 'kmh', lim: autoLim(usLike ? 'mph' : 'kmh'), minPct: 65, minAbs: 0, alt: false, voice: true, auto: true, awake: true, push: false, pass: false, ck: false, share: false, together: false, sidestreets: false, tsense: true, ttKey: '', rtor: /^en-(US|CA)/i.test(navigator.language || 'en-US'), theme: 'auto', intro: false, reach: 16000 } };
+  return { lights: [], obs: {}, set: { units: usLike ? 'mph' : 'kmh', lim: autoLim(usLike ? 'mph' : 'kmh'), minPct: 65, minAbs: 0, alt: false, voice: true, auto: true, awake: true, push: false, pass: false, ck: false, share: false, together: false, sidestreets: false, tsense: true, ttKey: '', rtor: /^en-(US|CA)/i.test(navigator.language || 'en-US'), theme: 'auto', intro: false, reach: 32187 } };
 }
 // Used only for the tips where the map has no speed limit (no sign is shown then): 30 mph or 50 km/h.
 function autoLim(units) { return units === 'mph' ? 30 * 0.44704 : 50 / 3.6; }
@@ -1744,8 +1744,9 @@ function addLight(lat, lon) {
   toast('Light added. Give it a name if you like.');
 }
 function endAdd() { adding = false; el('cross').hidden = true; el('m-add').textContent = 'Add a light'; el('m-addx').hidden = true; drawMarkers(); }
-// How far "Find lights" reaches, in meters: about 4, 10 and 20 miles.
-const REACH = [6000, 16000, 32000];
+// How far "Find lights" reaches, in meters: 15, 20 (default) and 30 miles.
+const REACH = [24140, 32187, 48280];
+const reachM = () => REACH.includes(S.set.reach) ? S.set.reach : 32187;
 const reachTxt = m => S.set.units === 'mph' ? `${Math.round(m / 1609.344)} mi` : `${Math.round(m / 1000)} km`;
 // Areas already loaded from OpenStreetMap: { lat, lon, r } in meters.
 function covered(p) {
@@ -1772,8 +1773,8 @@ async function findLightsNow(auto) {
   if (!c) c = await locateOnce();
   if (!c && map) { const m = map.getCenter(); if (map.getZoom() >= 11) c = { lat: m.lat, lon: m.lng }; }
   if (!c) { el('m-stat').textContent = 'Allow location, or zoom the map to your town, then try again.'; return; }
-  el('m-stat').textContent = `Asking OpenStreetMap for traffic lights within ${reachTxt(S.set.reach || 16000)}… This can take a minute.`;
-  const reach = S.set.reach || 16000;
+  el('m-stat').textContent = `Asking OpenStreetMap for traffic lights within ${reachTxt(reachM())}… This can take a minute.`;
+  const reach = reachM();
   const q = `[out:json][timeout:180];node["highway"="traffic_signals"](around:${reach},${c.lat.toFixed(5)},${c.lon.toFixed(5)})->.s;.s out;way(bn.s)["highway"];out geom;`;
   let j = null;
   for (const url of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
@@ -1791,7 +1792,7 @@ async function findLightsNow(auto) {
   drawMarkers();
   if (map && S.lights.length && !auto) map.fitBounds(window.L.latLngBounds(S.lights.map(l => [l.lat, l.lon])).pad(0.05));
   if (auto) { if (out.added) toast(`Loaded ${out.added} more lights.`); render(); return; }
-  toast(out.total ? `Found ${out.total} lights. ${out.added} new.` : `No traffic lights found within ${reachTxt(S.set.reach || 16000)}.`);
+  toast(out.total ? `Found ${out.total} lights. ${out.added} new.` : `No traffic lights found within ${reachTxt(reachM())}.`);
   render();
 }
 function mergeOsm(j) {
@@ -1975,7 +1976,7 @@ setInterval(() => { if (cur === 'watch') watchStat(); }, 500);
 function renderSet() {
   const u = U();
   for (const b of el('s-units').children) b.setAttribute('aria-pressed', b.dataset.v === S.set.units);
-  el('s-reach').innerHTML = REACH.map(m => `<button data-v="${m}" aria-pressed="${m === (S.set.reach || 16000)}">${reachTxt(m)}</button>`).join('');
+  el('s-reach').innerHTML = REACH.map(m => `<button data-v="${m}" aria-pressed="${m === reachM()}">${reachTxt(m)}</button>`).join('');
   for (const b of el('s-theme').children) b.setAttribute('aria-pressed', b.dataset.v === S.set.theme);
   el('s-min').value = S.set.minPct; el('s-minp').textContent = S.set.minPct + '%'; el('s-minu').textContent = u.n;
   if (document.activeElement !== el('s-mina')) el('s-mina').value = S.set.minAbs > 0 ? spd(S.set.minAbs) : '';
@@ -2117,7 +2118,7 @@ async function beginDrive() {
   const bs = el('b-start');
   if (!S.lights.length && !live.finding) {
     bs.disabled = true; el('splash').hidden = false;
-    el('splash-t').textContent = `Finding the lights within ${reachTxt(S.set.reach || 16000)} of you. This can take a minute.`;
+    el('splash-t').textContent = `Finding the lights within ${reachTxt(reachM())} of you. This can take a minute.`;
     try { await findLights(); } finally { bs.disabled = false; el('splash').hidden = true; }
   }
   startDrive();
