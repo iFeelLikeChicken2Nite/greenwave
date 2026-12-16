@@ -559,7 +559,7 @@ function fit(list, now, man) {
   const X = ev.filter(e => e.k === 'X'), yl = [];
   for (const x of X) { const y = Rd.find(r => x.t - r.t >= 1500 && x.t - r.t <= 9000); x.y = y ? (x.t - y.t) / 1000 : 0; if (x.y) yl.push(x.y); }
   yl.sort((a, b) => a - b);
-  const yLen = yl.length ? yl[yl.length >> 1] : 4, yKnown = yl.length > 0;
+  const yLen = yl.length ? yl[yl.length >> 1] : man.Y || 4, yKnown = yl.length > 0, yMan = !yKnown && !!man.Y;
   for (const x of X) if (!x.y) { const t = x.t - yLen * 1000; Rd.push({ ...x, k: 'R', t, s: sod(t) }); }
   const n = G.length + Rd.length + P.length;
   if (!G.length && !Rd.length && P.length < 4) return { conf: 'none', n, need: Math.max(1, 3 - n), man: !!man.C };
@@ -622,7 +622,7 @@ function fit(list, now, man) {
   const recent = ev.filter(e => (e.k === 'P' || e.k === 'S') && e.t > lastTap && near(e.t)).sort((a, b) => b.t - a.t).slice(0, 8);
   const drift = recent.length >= 4 && recent.filter(hitOf).length / recent.length < 0.6;
   if (drift) { conf = 'learn'; need = Math.max(need, 3); }
-  return { conf, C, g0, gLen, z, n, need, guessG, amb, drift, acc: { hit, tot }, man: !!man.C, yLen, yKnown };
+  return { conf, C, g0, gLen, z, n, need, guessG, amb, drift, acc: { hit, tot }, man: !!man.C, yLen, yKnown, yMan };
 }
 const isOk = m => !!m && (m.conf === 'ok' || m.conf === 'good');
 const phaseOf = (m, t) => (((sod(t) - m.g0) % m.C) + m.C) % m.C;
@@ -1380,19 +1380,25 @@ const fmtDur = x => { x = Math.max(0, Math.round(x)); return x < 60 ? `${x} s` :
 const TURN = { R: 'Then turn right.', L: 'Then turn left.', U: 'Then turn around.' };
 let toastT = 0;
 function toast(msg) { const t = el('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3500); }
+// One round of a light, as green, yellow and red seconds (yellow is a 4 s guess until someone taps it).
+function phases(m) {
+  const g = Math.round(m.gLen), y = Math.round(m.yLen || 4), r = Math.max(0, m.C - g - y);
+  return { g, y, r, text: `green ${g} s${m.guessG ? ' (guess)' : ''} · yellow ${y} s${m.yKnown || m.yMan ? '' : ' (guess)'} · red ${r} s` };
+}
 function modelText(m) {
   if (!m || m.conf === 'none') return m && m.man ? 'Needs one tap of when it turns green (Watch this light).' : 'No sightings yet.';
   if (m.drift) return 'Timing seems to have changed. Relearning.';
   if (m.conf === 'learn') return `Learning · ${m.n} sighting${m.n === 1 ? '' : 's'} · about ${m.need} more`;
-  let s = `Repeats every ${m.C} s · green ${Math.round(m.gLen)} s${m.guessG ? ' (guess)' : ''}`;
+  let s = phases(m).text; s = s[0].toUpperCase() + s.slice(1);
   if (m.hinted) s += ' · rhythm shared with nearby lights';
   if (m.shared) s += ` · learned by ${m.shared} other GreenWave driver${m.shared === 1 ? '' : 's'}`;
   if (m.acc.tot) s += ` · right ${m.acc.hit} of ${m.acc.tot} times`;
   return s;
 }
 function wheel(m, now, size) {
-  const r = 38, c = TAU * r, gf = m.gLen / m.C, p = predict(m, now), ang = phaseOf(m, now) / m.C * 360;
-  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-label="${p.green ? 'Green' : 'Red'}, ${Math.ceil(p.left)} seconds left"><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--stop)" stroke-width="13"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--go)" stroke-width="13" stroke-dasharray="${(gf * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/><line x1="50" y1="19" x2="50" y2="4" stroke="var(--ink)" stroke-width="5" stroke-linecap="round" transform="rotate(${ang.toFixed(1)} 50 50)"/><text x="50" y="59" text-anchor="middle" font-size="26" font-weight="800" fill="var(--ink)">${Math.ceil(p.left)}</text></svg>`;
+  const r = 38, c = TAU * r, ph = phases(m), gf = m.gLen / m.C, yf = Math.min(ph.y, m.C - m.gLen) / m.C, p = predict(m, now), at = phaseOf(m, now), ang = at / m.C * 360;
+  const now3 = p.green ? 'Green' : at < m.gLen + ph.y ? 'Yellow' : 'Red';
+  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-label="${now3}, ${Math.ceil(p.left)} seconds until it changes"><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--stop)" stroke-width="13"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--amb)" stroke-width="13" stroke-dasharray="${(yf * c).toFixed(1)} ${c.toFixed(1)}" stroke-dashoffset="${(-gf * c).toFixed(1)}" transform="rotate(-90 50 50)"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--go)" stroke-width="13" stroke-dasharray="${(gf * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/><line x1="50" y1="19" x2="50" y2="4" stroke="var(--ink)" stroke-width="5" stroke-linecap="round" transform="rotate(${ang.toFixed(1)} 50 50)"/><text x="50" y="59" text-anchor="middle" font-size="26" font-weight="800" fill="var(--ink)">${Math.ceil(p.left)}</text></svg>`;
 }
 
 /* ================= drive screen ================= */
@@ -1949,7 +1955,7 @@ function openSheet(id) {
     const m = modelFor(S, a, now, lt), ok = isOk(m);
     return `<div class="aprow"><span class="ar">${arrow(a.h)}</span><div class="apt"><b>Cars going ${dirWord(a.h)}</b><span>${esc(modelText(m))}</span></div>${ok ? wheel(m, now, 64) : ''}</div>
       <div class="apbtns"><button class="ghost sm" data-act="man" data-ap="${a.id}">Set timing by hand</button><button class="ghost sm" data-act="clr" data-ap="${a.id}">Forget this direction</button></div>
-      <form class="man" data-ap="${a.id}" hidden><label>Repeats every <input type="number" inputmode="numeric" name="C" min="20" max="240" value="${a.man && a.man.C ? a.man.C : ok ? m.C : ''}"> s</label><label>Green lasts <input type="number" inputmode="numeric" name="G" min="5" max="200" value="${a.man && a.man.G ? a.man.G : ok ? Math.round(m.gLen) : ''}"> s</label><button class="sm">Save</button></form>`;
+      <form class="man" data-ap="${a.id}" hidden><label>Green lasts <input type="number" inputmode="numeric" name="G" min="5" max="200" value="${a.man && a.man.G ? a.man.G : ok ? phases(m).g : ''}"> s</label><label>Yellow lasts <input type="number" inputmode="numeric" name="Y" min="2" max="10" value="${a.man && a.man.Y ? a.man.Y : ok ? phases(m).y : ''}"> s</label><label>Red lasts <input type="number" inputmode="numeric" name="R" min="5" max="200" value="${a.man && a.man.C && a.man.G ? a.man.C - a.man.G - (a.man.Y || 4) : ok ? phases(m).r : ''}"> s</label><button class="sm">Save</button></form>`;
   }).join('') || '<p class="note">Nothing learned yet. Drive through it, or watch it for a few changes.</p>';
   el('sheet').innerHTML = `<div class="sh-top">${canName(lt) ? `<input id="sh-name" type="text" value="${esc(lt.name)}" placeholder="Name this light" aria-label="Light name">` : `<b class="sh-nm">${esc(lt.name || 'Traffic light')}</b>`}<button class="ghost sm" data-act="close">Close</button></div>
     ${rows}
@@ -1984,8 +1990,8 @@ el('sheet').addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target, lt = S.lights.find(l => l.id === sheetId), ap = lt && (lt.ap || []).find(a => a.id === f.dataset.ap);
   if (!ap) return;
-  const C = Math.round(+f.C.value), G = Math.round(+f.G.value);
-  if (C >= 20 && C <= 240) ap.man = { C, ...(G >= 5 && G < C ? { G } : {}) }; else delete ap.man;
+  const G = Math.round(+f.G.value), Y = Math.round(+f.Y.value) || 4, R = Math.round(+f.R.value), C = G + Y + R;
+  if (G >= 5 && R >= 5 && Y >= 2 && Y <= 10 && C <= 240) ap.man = { C, G, Y }; else delete ap.man;
   save(); openSheet(lt.id); drawMarkers();
   toast(ap.man ? 'Saved. One tap of “Turned green” in Watch this light sets when it starts.' : 'Cleared. Back to learning by itself.');
 });
@@ -2034,7 +2040,7 @@ function watchStat() {
   el('w-since').textContent = W.last ? `${({ G: 'Green', R: 'Yellow', X: 'Red' })[W.last.k]} ${Math.round((now - W.last.t) / 1000)} s ago` : 'Wait for a change';
   const ap = W.h != null ? matchAp(lt, W.h) : null, m = ap ? modelFor(S, ap, now, lt) : null;
   if (isOk(m)) {
-    el('w-model').textContent = `Got it: repeats every ${m.C} s, green for ${Math.round(m.gLen)} s${m.yKnown ? `, yellow for ${Math.round(m.yLen)} s` : ''}.${m.guessG ? ' Tap yellow too, to learn how long green lasts.' : ' More rounds make it surer.'}`;
+    el('w-model').textContent = `Got it: ${phases(m).text}.${m.guessG ? ' Tap yellow too, to learn how long green lasts.' : ' More rounds make it surer.'}`;
     el('w-wheel').innerHTML = wheel(m, now, 96);
   } else {
     el('w-model').textContent = W.taps.length ? `${W.taps.length} tap${W.taps.length > 1 ? 's' : ''} so far. Keep tapping every change.` : '2. Tap each time it changes, for 2 or 3 rounds.';
@@ -2070,7 +2076,7 @@ el('w-done').onclick = () => {
   save();
   W.taps = []; W.last = null; W.h = null;
   show('map');
-  toast(isOk(m) ? `Saved. ${lt.name || 'This light'}: repeats every ${m.C} s, green for ${Math.round(m.gLen)} s.` : `Saved ${n} tap${n === 1 ? '' : 's'}. Watch a few more rounds later to finish learning this light. It also learns as you drive.`);
+  toast(isOk(m) ? `Saved. ${lt.name || 'This light'}: ${phases(m).text}.` : `Saved ${n} tap${n === 1 ? '' : 's'}. Watch a few more rounds later to finish learning this light. It also learns as you drive.`);
 };
 setInterval(() => { if (cur === 'watch') watchStat(); }, 500);
 
