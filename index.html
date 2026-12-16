@@ -111,8 +111,8 @@ nav button[aria-current=true]{color:var(--ink);box-shadow:inset 0 3px 0 var(--in
 .sign small{font-size:9.5px;font-weight:800;text-align:center;letter-spacing:.02em;line-height:1.05;color:#000}
 .sign b{font-size:30px;font-weight:800;margin-top:2px}
 #g-sign{cursor:pointer}
-.limq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
-.limq button{min-height:64px;font-size:24px;font-weight:800;background:var(--panel)}
+.limq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.limq button{min-height:clamp(72px,12vh,104px);font-size:clamp(32px,10vw,44px);border-radius:16px;font-weight:800;background:var(--panel)}
 .sign.eu{width:62px;height:62px;border-radius:50%;border:7px solid #d4201a;box-shadow:none;padding:0}
 .sign.eu small{display:none}.sign.eu b{margin:0;font-size:24px}
 :root[data-theme=dark] .sign{filter:brightness(.85)}
