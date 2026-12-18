@@ -219,6 +219,15 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
 .tape.on .tp{left:calc(50% - var(--len,130%) / 2);width:var(--len,130%)}
 .tape .tp1{transform:rotate(calc(-1 * var(--a,18deg)));z-index:3}.tape .tp2{transform:rotate(var(--a,18deg))}
 .tape.on .cs{display:block;position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* lights you've trained */
+.llhead{display:flex;align-items:center;gap:10px;margin-bottom:6px}.llhead h1{flex:1;margin:8px 0}
+.llbar{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.lllist{display:flex;flex-direction:column;gap:10px}
+.lli{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:4px;padding:12px 14px;min-height:0;font-weight:600;border-radius:14px}
+.lli .t{display:flex;align-items:center;gap:8px}.lli .t b{flex:1;font-size:17px;font-weight:800}
+.lli .d{display:flex;align-items:center;gap:8px;font-size:15px}.lli .d .ar{width:28px;height:28px;background:var(--bg)}.lli .d .ar svg{width:18px;height:18px}
+.lli small{color:var(--sub);font-size:14px}
+.pill.ready{background:var(--go);color:#fff}.pill.learn{background:var(--amb);color:#14181b}
 .how{padding-left:22px;margin:6px 0}.how li{margin:6px 0}
 /* intro */
 .intro{position:fixed;inset:0;z-index:3000;background:var(--bg);overflow-y:auto;padding:max(24px,env(safe-area-inset-top)) 20px 32px}
@@ -372,6 +381,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
     <div class="btnrow" id="s-reprow"><button id="s-rep" class="ghost sm">Report a problem</button></div>
     <h2>Your lights</h2>
     <div class="row"><label>“Find lights” looks this far<small>Farther takes longer to load. Lights you already have are kept.</small></label><div class="seg" id="s-reach"></div></div>
+    <div class="btnrow"><button id="s-trained" class="big">Lights you’ve trained</button></div>
     <p class="note" id="s-count"></p>
     <div class="btnrow" id="s-instrow"><button id="s-inst" class="big">Add to home screen</button></div>
     <p class="note" id="s-insth" hidden></p>
@@ -459,6 +469,15 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;bo
     <p class="lead" id="limp-w"></p>
     <div class="limq" id="limp-b"></div>
     <div class="arow"><button id="limp-clr" class="ghost">Use the map’s</button><button id="limp-x" class="ghost">Cancel</button></div>
+  </div>
+</div>
+<div class="intro" id="ll" hidden role="dialog" aria-label="Lights you’ve trained">
+  <div>
+    <div class="llhead"><h1>Lights you’ve trained</h1><button id="ll-x" class="ghost sm">Close</button></div>
+    <p class="note" id="ll-sum"></p>
+    <div class="llbar"><div class="seg" id="ll-f" role="group" aria-label="Show"><button data-v="all">All</button><button data-v="ready">Ready</button><button data-v="learn">Learning</button></div>
+      <div class="seg" id="ll-o" role="group" aria-label="Order"><button data-v="near">Nearest</button><button data-v="recent">Recent</button></div></div>
+    <div class="lllist" id="ll-list"></div>
   </div>
 </div>
 <p class="toast" id="toast" role="status" hidden></p>
@@ -2101,6 +2120,7 @@ function renderSet() {
   renderCar(); if (document.activeElement !== el('s-tt')) el('s-tt').value = S.set.ttKey || '';
   el('s-voice').checked = S.set.voice; el('s-auto').checked = S.set.auto; el('s-awake').checked = S.set.awake !== false; el('s-rtor').checked = !!S.set.rtor;
   const obs = Object.values(S.obs).reduce((a, l) => a + l.length, 0);
+  const nT = trainedLights().length; el('s-trained').textContent = `Lights you’ve trained (${nT})`;
   el('s-count').textContent = `${S.lights.length} light${S.lights.length === 1 ? '' : 's'} and ${obs} sighting${obs === 1 ? '' : 's'} saved on this phone only. Add the app to your home screen so your phone keeps them.`; renderInst();
 }
 el('s-reach').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.set.reach = +b.dataset.v; save(); renderSet(); };
@@ -2241,6 +2261,70 @@ el('s-wipe').onclick = e => {
   if (Date.now() - wipeArm > 4000) { wipeArm = Date.now(); e.target.textContent = 'Tap again to delete all'; return; }
   S = defaults(); S.set.intro = true; world = S; mcache.clear(); save();
   e.target.textContent = 'Delete everything'; renderSet(); drawMarkers(); render(); toast('All lights deleted.');
+};
+
+/* ================= lights you've trained (Settings) =================
+   Every light you've taught: by driving, by tapping (Watch or passenger buttons),
+   by setting its timing by hand, or one you added yourself. Tap one to see it on the Map. */
+const LL = { f: 'all', o: 'near' };
+function trainedLights() {
+  const out = [];
+  for (const lt of S.lights) {
+    let last = 0, drive = 0, tap = 0, hand = false;
+    for (const a of lt.ap || []) {
+      if (a.man && a.man.C) hand = true;
+      for (const o of S.obs[a.id] || []) { if (o.src === 'tap') tap++; else drive++; if (o.t > last) last = o.t; }
+    }
+    if (drive || tap || hand || lt.src === 'me') out.push({ lt, last, drive, tap, hand });
+  }
+  return out;
+}
+function agoTxt(t) {
+  if (!t) return '';
+  const s = (Date.now() - t) / 1000;
+  if (s < 3600) return 'just now';
+  if (s < DAY / 1000) { const h = Math.round(s / 3600); return `${h} hour${h === 1 ? '' : 's'} ago`; }
+  const d = Math.round(s * 1000 / DAY); return d === 1 ? 'yesterday' : `${d} days ago`;
+}
+function renderLL() {
+  const now = Date.now(), all = trainedLights();
+  for (const x of all) { x.st = lightStatus(x.lt, now); x.d = pos ? dist(pos, x.lt) : null; }
+  const ready = all.filter(x => x.st === 'ready').length;
+  el('ll-sum').textContent = all.length ? `${all.length} light${all.length === 1 ? '' : 's'} · ${ready} ready · ${all.length - ready} still learning. Tap one to see it on the map.` : '';
+  for (const b of el('ll-f').children) b.setAttribute('aria-pressed', b.dataset.v === LL.f);
+  const o = LL.o === 'near' && pos ? 'near' : 'recent';
+  for (const b of el('ll-o').children) b.setAttribute('aria-pressed', b.dataset.v === o);
+  el('ll-o').querySelector('[data-v=near]').disabled = !pos;
+  const list = all.filter(x => LL.f === 'all' || (LL.f === 'ready' ? x.st === 'ready' : x.st !== 'ready'))
+    .sort((a, b) => o === 'near' ? a.d - b.d : b.last - a.last);
+  if (!all.length) { el('ll-list').innerHTML = '<p class="lead">No trained lights yet.</p><p class="note">Drive with “Learn lights as I drive” on, or on the Map tap a light, then “Watch this light”, or set its timing by hand.</p>'; return; }
+  if (!list.length) { el('ll-list').innerHTML = `<p class="note">None ${LL.f === 'ready' ? 'ready' : 'learning'} right now.</p>`; return; }
+  el('ll-list').innerHTML = list.map(x => {
+    const { lt } = x, how = [];
+    if (x.drive) how.push(`driving (${x.drive} sighting${x.drive === 1 ? '' : 's'})`);
+    if (x.tap) how.push(`watching (${x.tap} tap${x.tap === 1 ? '' : 's'})`);
+    if (x.hand) how.push('timing set by hand');
+    if (lt.src === 'me') how.push('a light you added');
+    const dirs = (lt.ap || []).filter(a => (S.obs[a.id] || []).length || (a.man && a.man.C)).map(a => {
+      const m = modelFor(S, a, now, lt);
+      const txt = isOk(m) && !m.shared ? phases(m).text : modelText(m);
+      return `<span class="d"><span class="ar">${arrow(a.h)}</span><span>Going ${dirWord(a.h)}: ${esc(txt)}</span></span>`;
+    }).join('');
+    const pill = x.st === 'ready' ? '<span class="pill ready">Ready</span>' : x.st === 'learn' ? '<span class="pill learn">Learning</span>' : '<span class="pill">Not started</span>';
+    const meta = [x.d != null ? fmtDist(x.d) + ' away' : '', x.last ? 'last learned ' + agoTxt(x.last) : ''].filter(Boolean).join(' · ');
+    return `<button class="lli" data-id="${esc(lt.id)}"><span class="t"><b>${esc(lt.name || 'Traffic light')}</b>${pill}</span>${dirs}<small>From ${how.join(', ')}${meta ? ' · ' + meta : ''}</small></button>`;
+  }).join('');
+}
+function openLL() { el('ll').hidden = false; el('ll').scrollTop = 0; renderLL(); }
+el('s-trained').onclick = openLL;
+el('ll-x').onclick = () => { el('ll').hidden = true; };
+el('ll-f').onclick = e => { const b = e.target.closest('button'); if (!b) return; LL.f = b.dataset.v; renderLL(); };
+el('ll-o').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; LL.o = b.dataset.v; renderLL(); };
+el('ll-list').onclick = e => {
+  const b = e.target.closest('button[data-id]'); if (!b) return;
+  const lt = S.lights.find(l => l.id === b.dataset.id); if (!lt) return;
+  el('ll').hidden = true; show('map');
+  if (map) { map.setView([lt.lat, lt.lon], 18); openSheet(lt.id); }
 };
 
 /* ================= views & wiring ================= */
